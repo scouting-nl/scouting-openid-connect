@@ -243,7 +243,7 @@ Save New Duplicate & Edit Raw Text
 ```
 `available` is `false` when the `roles` scope or role claims were
 unavailable; this must not be interpreted as proof that the user has no role
-assignments. 
+assignments.
 
 ## Frequently Asked Questions
 
