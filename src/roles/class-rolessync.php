@@ -70,6 +70,85 @@ class RolesSync {
 	}
 
 	/**
+	 * Builds a login-safe snapshot of the user's current SOL role assignments.
+	 *
+	 * The snapshot contains only normalized organisation, organisation unit,
+	 * and role metadata needed by integrations. Personal profile claims and
+	 * raw UserInfo values are never included.
+	 *
+	 * @since Unreleased Provides current SOL role assignments to login integrations.
+	 *
+	 * @param array $user_info Validated UserInfo response.
+	 * @return array{available: bool, role_assignments: array}|\WP_Error Assignment snapshot or invalid-data error.
+	 */
+	public static function scouting_oidc_roles_sync_get_login_role_assignments( array $user_info ): array|\WP_Error {
+		$role_graph = self::scouting_oidc_roles_sync_normalize_role_graph( $user_info );
+		if ( is_wp_error( $role_graph ) ) {
+			return $role_graph;
+		}
+		if ( null === $role_graph ) {
+			return array(
+				'available'        => false,
+				'role_assignments' => array(),
+			);
+		}
+
+		$current_time     = time();
+		$utc_timezone     = new \DateTimeZone( 'UTC' );
+		$role_assignments = array();
+		foreach ( $role_graph['role_assignments'] as $assignment ) {
+			$start_time = ( new \DateTimeImmutable( $assignment['start_date'], $utc_timezone ) )->getTimestamp();
+			$end_time   = null !== $assignment['end_date'] ? ( new \DateTimeImmutable( $assignment['end_date'], $utc_timezone ) )->getTimestamp() : null;
+			if ( $start_time > $current_time || ( null !== $end_time && $end_time < $current_time ) ) {
+				continue;
+			}
+
+			$role = $role_graph['roles'][ $assignment['role_id'] ];
+			$unit = $role_graph['organisation_units'][ $role['organisation_unit_id'] ];
+			$org  = $role_graph['organisations'][ $unit['organisation_id'] ];
+
+			$parents = array();
+			foreach ( $org['parent_ids'] as $parent_id ) {
+				$parents[] = array(
+					'id'   => $parent_id,
+					'name' => $role_graph['organisations'][ $parent_id ]['name'],
+				);
+			}
+
+			$role_assignments[] = array(
+				'organisation'      => array(
+					'id'            => $org['organisation_id'],
+					'name'          => $org['name'],
+					'parents_known' => $org['has_parent_data'],
+					'parents'       => $parents,
+				),
+				'organisation_unit' => array(
+					'id'                => $role['organisation_unit_id'],
+					'name'              => $unit['name'],
+					'type'              => $unit['unit_type'],
+					'game_section_type' => $unit['game_section_type'],
+					'category'          => $unit['category'],
+					'nature'            => $unit['nature'],
+				),
+				'role'              => array(
+					'id'          => $role['id'],
+					'name'        => $role['role_name'],
+					'type'        => $role['role_type'],
+					'member_type' => $role['member_type'],
+					'category'    => $role['category'],
+				),
+				'start_date'        => $assignment['start_date'],
+				'end_date'          => $assignment['end_date'],
+			);
+		}
+
+		return array(
+			'available'        => true,
+			'role_assignments' => $role_assignments,
+		);
+	}
+
+	/**
 	 * Deletes role assignments for a deleted user.
 	 *
 	 * @since 2.7.0 Deletes synchronized role data with the WordPress user.

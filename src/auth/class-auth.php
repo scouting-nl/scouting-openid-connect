@@ -340,18 +340,18 @@ class Auth {
 		// Check if user is already created.
 		if ( $user->scouting_oidc_user_check_if_exist() ) {
 			Logger::info( LogComponent::AUTH, "User '{$user->get_display_name()}' has an existing account, updating user information and logging in", null, $user->get_username() );
-			$user_id = $user->scouting_oidc_user_update();
-			$this->scouting_oidc_auth_apply_role_mapping( $user_id, $user_info );
+			$user_id                = $user->scouting_oidc_user_update();
+			$login_role_assignments = $this->scouting_oidc_auth_apply_role_mapping( $user_id, $user_info );
 			// Promote per-state redirect only after successful callback validation and right before login.
 			$this->oidc_client->apply_redirect_for_state_to_session( $state );
-			$user->scouting_oidc_user_login();
+			$user->scouting_oidc_user_login( $login_role_assignments );
 		} elseif ( get_option( 'scouting_oidc_user_auto_create' ) ) {
 				Logger::info( LogComponent::AUTH, "User '{$user->get_display_name()}' does not have an account, auto-creation is enabled, creating account and logging in", null, $user->get_username() );
-				$user_id = $user->scouting_oidc_user_create();
-				$this->scouting_oidc_auth_apply_role_mapping( $user_id, $user_info, true );
+				$user_id                = $user->scouting_oidc_user_create();
+				$login_role_assignments = $this->scouting_oidc_auth_apply_role_mapping( $user_id, $user_info, true );
 				// Promote per-state redirect only after successful callback validation and right before login.
 				$this->oidc_client->apply_redirect_for_state_to_session( $state );
-				$user->scouting_oidc_user_login();
+				$user->scouting_oidc_user_login( $login_role_assignments );
 		} else {
 			Logger::warning( LogComponent::AUTH, "User '{$user->get_display_name()}' does not have an account and auto-creation is disabled, redirecting to login page with an error message", null, $user->get_username() );
 			ErrorHandler::redirect_to_login_error( 'error', __( 'Webmaster disabled creation of new accounts', 'scouting-openid-connect' ), 'disabled_auto_create' );
@@ -370,11 +370,16 @@ class Auth {
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $user_info Validated UserInfo response.
 	 * @param bool  $new_user Whether the account was created during this login.
+	 * @return array{available: bool, role_assignments: array} Login-safe SOL role assignment snapshot.
 	 */
-	private function scouting_oidc_auth_apply_role_mapping( int $user_id, array $user_info, bool $new_user = false ): void {
-		$roles_enabled = RolesAuthorization::scouting_oidc_roles_authorization_has_roles_scope();
+	private function scouting_oidc_auth_apply_role_mapping( int $user_id, array $user_info, bool $new_user = false ): array {
+		$login_role_assignments = array(
+			'available'        => false,
+			'role_assignments' => array(),
+		);
+		$roles_enabled          = RolesAuthorization::scouting_oidc_roles_authorization_has_roles_scope();
 		if ( ! $roles_enabled && ! $new_user ) {
-			return;
+			return $login_role_assignments;
 		}
 		if ( $roles_enabled && ! RolesSync::scouting_oidc_roles_sync_user_info( $user_id, $user_info ) ) {
 			Logger::error( LogComponent::ROLES, 'Blocked OIDC login because SOL role synchronization failed.', $user_id );
@@ -409,6 +414,26 @@ class Auth {
 				'roles_mapping_failed'
 			);
 		}
+
+		if ( $roles_enabled ) {
+			$login_role_assignments = RolesSync::scouting_oidc_roles_sync_get_login_role_assignments( $user_info );
+			if ( is_wp_error( $login_role_assignments ) ) {
+				Logger::error( LogComponent::ROLES, 'Blocked OIDC login because the SOL role assignment snapshot could not be prepared.', $user_id );
+				ErrorHandler::redirect_to_login_error(
+					'server_error',
+					__( 'Your access level could not be updated. Please contact the site administrator.', 'scouting-openid-connect' ),
+					__( 'We could not complete your sign-in.', 'scouting-openid-connect' ),
+					'roles_snapshot_failed'
+				);
+
+				return array(
+					'available'        => false,
+					'role_assignments' => array(),
+				);
+			}
+		}
+
+		return $login_role_assignments;
 	}
 
 	/**

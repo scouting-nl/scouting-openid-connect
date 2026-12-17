@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Added the `scouting_oidc_wp_login_role_assignments` action with normalized, current SOL organisation, organisation unit, and role data while preserving the existing `scouting_oidc_wp_login` contract.
+
 ## [[2.7.1](https://github.com/scouting-nl/scouting-openid-connect/releases/tag/2.7.1)] - 18/11/2026
 
 - When a completed SOL login is denied by a role-mapping rule, existing WordPress sessions are ended and plugin-managed roles are removed. Manual roles and the account are preserved.

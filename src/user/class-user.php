@@ -496,8 +496,14 @@ class User {
 		 * @since 1.0.0
 		 * @since 1.0.1 Passed the user object to the core wp_login action.
 		 * @since 2.1.0 Fired the plugin-specific scouting_oidc_wp_login action.
+		 * @since Unreleased Passes normalized SOL role assignments to login integrations.
+		 *
+		 * @param array{available: bool, role_assignments: array} $login_role_assignments Login-safe SOL role assignment snapshot.
 		 */
-	public function scouting_oidc_user_login(): void {
+	public function scouting_oidc_user_login( array $login_role_assignments = array(
+		'available'        => false,
+		'role_assignments' => array(),
+	) ): void {
 		$user = get_user_by( 'login', $this->sol_id );
 
 		if ( ! $user ) {
@@ -509,6 +515,20 @@ class User {
 		wp_set_auth_cookie( $user->ID, true );
 
 		Logger::info( LogComponent::USER, "User '{$this->full_name}' logged in successfully", $user->ID, $this->sol_id );
+
+		/**
+		 * Fires after a Scouting OpenID Connect user is logged in with SOL role assignments.
+		 *
+		 * @since Unreleased Includes the current, validated SOL role assignment snapshot.
+		 *
+		 * This hook runs before core's `wp_login` action so configured redirects
+		 * cannot terminate the request before integrations receive it.
+		 *
+		 * @param string                                      $user_login       Username.
+		 * @param \WP_User                                    $user             Logged-in user object.
+		 * @param array{available: bool, role_assignments: array} $login_role_assignments Login-safe SOL role assignment snapshot.
+		 */
+		do_action( 'scouting_oidc_wp_login_role_assignments', $user->user_login, $user, $login_role_assignments );
 
 		/**
 		 * Fires after a user is logged in through Scouting OpenID Connect.

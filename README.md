@@ -143,6 +143,108 @@ The Info tab contains a **Scouting OpenID Connect** section that can be copied i
 
 Profile data and enabled SOL roles are refreshed during SOL sign-in, not on return visits. A matching login deny rule ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. The plugin does not independently detect SOL revocations. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
 
+### Developer role assignments login hook
+
+The `scouting_oidc_wp_login_role_assignments` action runs after the
+authentication cookie is created and before post-login redirects. The
+existing `scouting_oidc_wp_login` action remains unchanged with its original
+two arguments and ordering, so existing integrations do not need changes:
+
+```php
+add_action(
+	'scouting_oidc_wp_login_role_assignments',
+	static function ( string $user_login, WP_User $user, array $login_role_assignments ): void {
+		if ( ! $login_role_assignments['available'] ) {
+			return;
+		}
+
+		foreach ( $login_role_assignments['role_assignments'] as $role_assignment ) {
+			$organisation      = $role_assignment['organisation'];
+			$organisation_unit = $role_assignment['organisation_unit'];
+			$role              = $role_assignment['role'];
+		}
+	},
+	10,
+	3
+);
+```
+
+For example, the callback can receive this shape (done using wp_json_encode) :
+
+```json
+
+Save New Duplicate & Edit Raw Text
+{
+    "user_login": "1234567",
+    "available": true,
+    "role_assignments": [
+        {
+            "organisation": {
+                "id": "001038",
+                "name": "St. George",
+                "parents_known": true,
+                "parents": [
+                    {
+                        "id": "001037",
+                        "name": "Scouting Regio Drenthe"
+                    }
+                ]
+            },
+            "organisation_unit": {
+                "id": 41807,
+                "name": "Draeckenstam",
+                "type": "Game Section",
+                "game_section_type": "Roverscouts",
+                "category": "Land",
+                "nature": "Gemengd"
+            },
+            "role": {
+                "id": 138887,
+                "name": "Lid",
+                "type": "Participant",
+                "member_type": "Jeugdlid",
+                "category": null
+            },
+            "start_date": "2024-02-02 23:00:00.000000",
+            "end_date": null
+        },
+        {
+            "organisation": {
+                "id": "001304",
+                "name": "Noordelijk PinksterKamp",
+                "parents_known": true,
+                "parents": [
+                    {
+                        "id": "351904",
+                        "name": "Interregionale activiteiten"
+                    }
+                ]
+            },
+            "organisation_unit": {
+                "id": 51555,
+                "name": "Materiaal",
+                "type": "Committee",
+                "game_section_type": null,
+                "category": null,
+                "nature": "Gemengd"
+            },
+            "role": {
+                "id": 399845,
+                "name": "Vrijwilliger",
+                "type": "Function",
+                "member_type": "Kaderlid",
+                "category": "Vrijwilliger"
+            },
+            "start_date": "2026-05-14 22:00:00.000000",
+            "end_date": null
+        }
+    ]
+}
+```
+`available` is `false` when the `roles` scope or role claims were
+unavailable; this must not be interpreted as proof that the user has no role
+assignments.
+
 ## Frequently Asked Questions
 
 ### Do I need to be part of Scouting Nederland to use this?
