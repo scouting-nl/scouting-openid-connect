@@ -375,7 +375,7 @@ class Auth {
 
 		// Promote the redirect only after successful callback validation and right before login.
 		$this->oidc_client->apply_redirect_for_state_to_session( $state );
-		$user->scouting_oidc_user_login( $this->oidc_client->get_refresh_token() );
+		$user->scouting_oidc_user_login( $this->oidc_client->get_refresh_token(), $this->oidc_client->get_id_token() );
 
 		// Configured post-login redirects exit from the wp_login hook. Clean OIDC callback parameters for the default flow.
 		wp_safe_redirect( home_url( '/' ) );
@@ -412,6 +412,7 @@ class Auth {
 			return;
 		}
 
+		$capabilities = wp_get_current_user()->allcaps;
 		try {
 			if ( ! $refresh->is_due( true ) || wp_validate_auth_cookie( '', 'logged_in' ) !== $user_id ) {
 				return;
@@ -427,6 +428,14 @@ class Auth {
 				wp_set_current_user( 0 );
 				$this->scouting_oidc_auth_redirect_role_error( $result );
 			}
+		}
+
+		// WordPress checked access to this page before the refresh. Load it again when the capabilities changed.
+		if ( wp_get_current_user()->allcaps !== $capabilities && ! headers_sent() ) {
+			$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+			// WooCommerce has already handled its add-to-cart link at this point.
+			wp_safe_redirect( remove_query_arg( 'add-to-cart', $request_uri ) );
+			exit;
 		}
 	}
 
@@ -475,6 +484,9 @@ class Auth {
 			$refresh->forget();
 			return new \WP_Error( 'refresh_session_no_longer_valid' );
 		}
+		if ( null !== $tokens['id_token'] ) {
+			$refresh->save_id_token( $tokens['id_token'] );
+		}
 
 		$user    = new User( $user_info );
 		$profile = $user->scouting_oidc_user_validate();
@@ -489,6 +501,8 @@ class Auth {
 		}
 
 		$mapping = $this->scouting_oidc_auth_sync_role_mapping( $user_id, $user_info, false, true );
+		// Reload this request's capabilities after the role mapping updates user metadata.
+		wp_get_current_user()->for_site();
 		if ( is_wp_error( $mapping ) ) {
 			if ( 'roles_not_allowed' === $mapping->get_error_code() ) {
 				$refresh->forget();
@@ -496,8 +510,6 @@ class Auth {
 			return $mapping;
 		}
 
-		// Reload this request's capabilities after the role mapping updates user metadata.
-		wp_get_current_user()->for_site();
 		$updated = $user->scouting_oidc_user_update( $user_id );
 		if ( is_wp_error( $updated ) ) {
 			return $updated;
@@ -513,7 +525,7 @@ class Auth {
 			return new \WP_Error( 'refresh_schedule_failed' );
 		}
 
-		$refresh->send_cookie();
+		$refresh->send_cookie( $cookie_expiration );
 		Logger::debug( LogComponent::AUTH, 'SOL session profile and roles refreshed.', $user_id );
 		return null;
 	}
@@ -535,7 +547,7 @@ class Auth {
 		if ( ! $roles_enabled && ! $new_user ) {
 			return true;
 		}
-		if ( $roles_enabled && ! RolesSync::scouting_oidc_roles_sync_user_info( $user_id, $user_info ) ) {
+		if ( $roles_enabled && ! RolesSync::scouting_oidc_roles_sync_user_info( $user_id, $user_info, $refresh ) ) {
 			Logger::error( LogComponent::ROLES, 'Could not synchronize SOL roles.', $user_id );
 			return new \WP_Error( 'roles_sync_failed', __( 'Your access level could not be updated. Please contact the site administrator.', 'scouting-openid-connect' ) );
 		}
@@ -696,17 +708,21 @@ class Auth {
 	 * @since 1.0.0
 	 * @since 2.1.0 Allowed configured external logout redirect hosts.
 	 * @since 2.4.0 Added the `$user_id` parameter.
-	 * @since 2.7.2 Discards the refresh credential for the logged-out session.
+	 * @since 2.7.2 Ends the SOL session for as long as the WordPress session lasted and discards its SOL credentials.
 	 *
 	 * @param int $user_id Optional. The logged-out user ID. Default 0.
 	 */
 	public function scouting_oidc_auth_logout_redirect( int $user_id = 0 ): void {
+		$id_token      = null;
 		$session_token = wp_get_session_token();
 		if ( $user_id > 0 && '' !== $session_token ) {
-			( new RefreshSession( $user_id, $session_token ) )->forget();
+			$session  = new RefreshSession( $user_id, $session_token );
+			$id_token = $session->get_id_token();
+			$session->forget();
+			$session->forget_id_token();
 		}
 
-		$logout_url = esc_url_raw( $this->oidc_client->get_logout_url() );
+		$logout_url = esc_url_raw( $this->oidc_client->get_logout_url( $id_token ) );
 		$this->oidc_client->clear_stored_id_token();
 
 		$user = null;

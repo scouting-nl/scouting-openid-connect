@@ -520,11 +520,12 @@ class User {
 	 * @since 1.0.0
 	 * @since 1.0.1 Passed the user object to the core wp_login action.
 	 * @since 2.1.0 Fired the plugin-specific scouting_oidc_wp_login action.
-	 * @since 2.7.2 Uses a refreshable session when SOL issues a refresh token.
+	 * @since 2.7.2 Added the `$refresh_token` and `$id_token` parameters.
 	 *
 	 * @param string|null $refresh_token Refresh token from the validated interactive SOL login.
+	 * @param string|null $id_token ID token from the validated interactive SOL login.
 	 */
-	public function scouting_oidc_user_login( ?string $refresh_token = null ): void {
+	public function scouting_oidc_user_login( ?string $refresh_token = null, ?string $id_token = null ): void {
 		$user = get_user_by( 'login', $this->sol_id );
 
 		if ( ! $user ) {
@@ -533,9 +534,7 @@ class User {
 		}
 
 		wp_set_current_user( $user->ID, $user->user_login );
-		if ( null === $refresh_token || ! RefreshSession::start( $user->ID, $this->subject, $refresh_token ) ) {
-			wp_set_auth_cookie( $user->ID, true );
-		}
+		RefreshSession::start( $user->ID, $this->subject, $refresh_token, $id_token );
 
 		Logger::info( LogComponent::USER, "User '{$this->full_name}' logged in successfully", $user->ID, $this->sol_id );
 

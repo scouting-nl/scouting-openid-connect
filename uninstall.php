@@ -87,6 +87,7 @@ $scouting_oidc_transient_prefixes = array(
 	'scouting_oidc_jwks_',
 	'scouting_oidc_session_',
 	'scouting_oidc_refresh_',
+	'scouting_oidc_id_token_',
 );
 
 // Build LIKE patterns for both transient and transient_timeout rows for each prefix to delete all relevant transients in a single query for scalability.

@@ -384,12 +384,24 @@ class OpenIDConnectClient {
 	}
 
 	/**
+	 * Gets the ID token from the interactive token exchange.
+	 *
+	 * @since 2.7.2 Lets logout end the SOL session for as long as the WordPress session lasts.
+	 *
+	 * @return string|null ID token, if issued.
+	 */
+	public function get_id_token(): ?string {
+		$token = $this->tokens->id_token ?? null;
+		return is_string( $token ) && '' !== $token ? $token : null;
+	}
+
+	/**
 	 * Exchanges a refresh token for a new access token.
 	 *
 	 * @since 2.7.2 Handles SOL refresh grants without redirecting the browser.
 	 *
 	 * @param string $refresh_token Current SOL refresh token.
-	 * @return array{access_token: string, refresh_token: ?string}|\WP_Error Access token and optional rotated refresh token.
+	 * @return array{access_token: string, refresh_token: ?string, id_token: ?string}|\WP_Error Access token and optional rotated refresh token and ID token.
 	 */
 	public function refresh_tokens( string $refresh_token ): array|\WP_Error {
 		$discovery = $this->load_well_known_data();
@@ -422,13 +434,16 @@ class OpenIDConnectClient {
 		$status = wp_remote_retrieve_response_code( $response );
 		$tokens = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 200 !== $status ) {
-			$rejected = 400 === $status && 'invalid_grant' === ( $tokens['error'] ?? null );
+			// Some OAuth servers report a dead refresh token as HTTP 401 invalid_request. A malformed request is HTTP 400.
+			$error    = $tokens['error'] ?? null;
+			$rejected = 'invalid_grant' === $error || ( 401 === $status && 'invalid_request' === $error );
 			return new \WP_Error( $rejected ? 'invalid_grant' : 'refresh_token_exchange_failed' );
 		}
 
 		$access_token = $tokens['access_token'] ?? null;
 		$token_type   = $tokens['token_type'] ?? null;
 		$rotated      = $tokens['refresh_token'] ?? null;
+		$id_token     = $tokens['id_token'] ?? null;
 		if ( ! is_string( $access_token ) || '' === $access_token || ! is_string( $token_type ) || 'bearer' !== strtolower( $token_type ) ||
 			( null !== $rotated && ( ! is_string( $rotated ) || '' === $rotated ) )
 		) {
@@ -438,6 +453,7 @@ class OpenIDConnectClient {
 		return array(
 			'access_token'  => $access_token,
 			'refresh_token' => $rotated,
+			'id_token'      => is_string( $id_token ) && '' !== $id_token ? $id_token : null,
 		);
 	}
 
@@ -706,10 +722,12 @@ class OpenIDConnectClient {
 	 * Gets the logout URL.
 	 *
 	 * @since 1.0.0
+	 * @since 2.7.2 Added the `$id_token` parameter.
 	 *
+	 * @param string|null $id_token Optional. ID token saved for the WordPress session. Default null, which uses the short-lived OIDC session copy.
 	 * @return string returns the logout URL.
 	 */
-	public function get_logout_url(): string {
+	public function get_logout_url( ?string $id_token = null ): string {
 		$this->get_well_known_data();
 		$this->get_jwks_data();
 
@@ -718,7 +736,7 @@ class OpenIDConnectClient {
 			Logger::warning( LogComponent::OIDC, 'While constructing logout URL, end_session_endpoint was missing from well-known data, falling back to home URL' );
 			$logout_url = home_url();
 		} else {
-			$id_token = $this->get_id_token_for_logout();
+			$id_token ??= $this->get_id_token_for_logout();
 
 			// Redirect to WordPress home URL if ID token is not available.
 			if ( ! $id_token ) {
