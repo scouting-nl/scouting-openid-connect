@@ -265,7 +265,7 @@ class RolesAuthorization {
 	/**
 	 * Checks whether usable SOL role data is stored for a user.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 *
 	 * @param int $user_id WordPress user ID.
 	 * @return bool Whether the roles scope is enabled and SOL role data is available.
@@ -279,7 +279,7 @@ class RolesAuthorization {
 	 *
 	 * Other plugins can ask this for every visitor, so missing SOL role data is not logged.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 *
 	 * @param int|null $user_id WordPress user ID, or null for the current user.
 	 * @return array|\WP_Error Active assignments, or an unavailable-data/read error.
@@ -367,7 +367,7 @@ class RolesAuthorization {
 	/**
 	 * Gets active SOL assignments with their names and dates for the public functions.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 *
 	 * @param int $user_id WordPress user ID.
 	 * @return array|\WP_Error Active assignments with their organisation, organisation unit, role and UTC dates, or an unavailable-data/read error.

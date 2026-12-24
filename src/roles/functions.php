@@ -3,7 +3,7 @@
  * Public functions that other plugins and themes can use.
  *
  * @package ScoutingOIDC
- * @since Unreleased
+ * @since 2.7.2
  */
 
 use ScoutingOIDC\RolesAuthorization;
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Unlike the other functions, this one does not need the roles scope.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param int|null $user_id Optional. WordPress user ID. Default current user.
  * @return bool Whether the user has signed in with SOL.
@@ -29,7 +29,7 @@ function scouting_oidc_is_sol_user( ?int $user_id = null ): bool {
 /**
  * Gets a user's active SOL roles with their organisation, organisation unit and dates.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param int|null $user_id Optional. WordPress user ID. Default current user.
  * @return array[]|WP_Error {
@@ -49,7 +49,7 @@ function scouting_oidc_get_role_assignments( ?int $user_id = null ): array|WP_Er
 /**
  * Gets the IDs of a user's active SOL roles.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param int|null $user_id Optional. WordPress user ID. Default current user.
  * @return int[]|WP_Error SOL role IDs, or an error when the SOL role data is not available.
@@ -63,7 +63,7 @@ function scouting_oidc_get_role_ids( ?int $user_id = null ): array|WP_Error {
 /**
  * Checks whether a user has at least one of the given active SOL roles.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param int|int[] $role_ids SOL role ID or IDs.
  * @param int|null  $user_id Optional. WordPress user ID. Default current user.
@@ -78,7 +78,7 @@ function scouting_oidc_user_has_role( int|array $role_ids, ?int $user_id = null 
 /**
  * Checks whether a user has an active SOL role in at least one of the given organisation units.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param int|int[] $unit_ids SOL organisation unit ID or IDs.
  * @param int|null  $user_id Optional. WordPress user ID. Default current user.
@@ -93,7 +93,7 @@ function scouting_oidc_user_has_unit( int|array $unit_ids, ?int $user_id = null 
 /**
  * Checks whether a user has an active SOL role in at least one of the given organisations.
  *
- * @since Unreleased
+ * @since 2.7.2
  *
  * @param string|string[] $organisation_ids Six-digit SOL organisation ID or IDs, including leading zeros.
  * @param int|null        $user_id Optional. WordPress user ID. Default current user.
