@@ -119,7 +119,7 @@ class Fields {
 				?>
 			</p>
 		<?php else : ?>
-			<p><?php esc_html_e( 'SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed at the next successful OIDC login. Manual roles are preserved.', 'scouting-openid-connect' ); ?></p>
+			<p><?php esc_html_e( 'SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed the next time SOL roles are synchronized. Manual roles are preserved.', 'scouting-openid-connect' ); ?></p>
 			<p><strong><?php esc_html_e( 'SOL-managed WordPress roles', 'scouting-openid-connect' ); ?>:</strong>
 				<?php
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The column callback returns escaped text.
@@ -306,7 +306,7 @@ class Fields {
 		}
 		?>
 		<h2><?php esc_html_e( 'Scouts Online (SOL) Profile Information', 'scouting-openid-connect' ); ?></h2>
-		<p class="description" id="scouting-oidc-profile-help"><?php esc_html_e( 'These values are managed in Scouts Online and refreshed when the plugin receives profile data during sign-in. Update your information there; changes are not synced continuously.', 'scouting-openid-connect' ); ?></p>
+		<p class="description" id="scouting-oidc-profile-help"><?php esc_html_e( 'These values are managed in Scouts Online and updated on sign-in and session refresh. Update your information there; changes are not synced continuously.', 'scouting-openid-connect' ); ?></p>
 
 		<table class="form-table" role="presentation">
 			<?php
