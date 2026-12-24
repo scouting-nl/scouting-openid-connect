@@ -206,12 +206,14 @@ class User {
 	public function __construct( array $user_json_decoded ) {
 		// Required scopes data
 		// Membership scope data.
-		$this->sol_id  = sanitize_user( $user_json_decoded['member_id'] ?? null );
+		$member_id     = $user_json_decoded['member_id'] ?? '';
+		$this->sol_id  = is_string( $member_id ) || is_int( $member_id ) ? sanitize_user( (string) $member_id ) : '';
 		$subject       = $user_json_decoded['sub'] ?? '';
 		$this->subject = is_string( $subject ) ? $subject : '';
 
 		// Email scope data.
-		$this->email          = sanitize_email( $user_json_decoded['email'] ?? null );
+		$email                = $user_json_decoded['email'] ?? '';
+		$this->email          = is_string( $email ) ? sanitize_email( $email ) : '';
 		$this->email_verified = rest_sanitize_boolean( $user_json_decoded['email_verified'] ?? false );
 
 		// Profile scope data.
@@ -221,7 +223,8 @@ class User {
 		$this->family_name = sanitize_text_field( $user_json_decoded['family_name'] ?? '' );
 		$this->gender      = sanitize_text_field( $user_json_decoded['gender'] ?? 'unknown' );
 		$this->birthdate   = sanitize_text_field( $user_json_decoded['birthdate'] ?? '' );
-		$this->sol_url     = sanitize_url( $user_json_decoded['profile'] ?? '', array( 'http', 'https' ) );
+		$profile           = $user_json_decoded['profile'] ?? '';
+		$this->sol_url     = is_string( $profile ) ? sanitize_url( $profile, array( 'http', 'https' ) ) : '';
 
 		// Profile scope - Language preference.
 		$locale            = sanitize_text_field( $user_json_decoded['locale'] ?? '' );
@@ -246,27 +249,32 @@ class User {
 		$this->postal_code  = sanitize_text_field( $address['postal_code'] ?? '' );
 		$this->locality     = sanitize_text_field( $address['locality'] ?? '' );
 		$this->country_code = sanitize_text_field( $address['country_code'] ?? '' );
+	}
 
-		// Validate SOL ID is present.
+	/**
+	 * Checks the claims required to synchronize a SOL profile.
+	 *
+	 * @since 2.7.2 Allows login and refresh to handle errors without writing invalid data.
+	 *
+	 * @return true|\WP_Error Whether the required profile claims are valid.
+	 */
+	public function scouting_oidc_user_validate(): true|\WP_Error {
 		if ( empty( $this->sol_id ) ) {
-			// Log only which claims are present/absent — never dump personal claim values.
-			$present_claims = implode( ', ', array_keys( $user_json_decoded ) );
-			Logger::error( LogComponent::USER, 'Construction of User object failed: SOL ID is missing in the user data received from the OpenID Connect server. Present claims: ' . $present_claims );
-			ErrorHandler::redirect_to_login_error( 'error', __( 'SOL ID is missing, make sure the "membership" scope is enabled.', 'scouting-openid-connect' ), 'sol_id_is_missing' );
+			Logger::error( LogComponent::USER, 'SOL ID is missing in the user data received from the OpenID Connect server.' );
+			return new \WP_Error( 'sol_id_is_missing', __( 'SOL ID is missing, make sure the "membership" scope is enabled.', 'scouting-openid-connect' ) );
 		}
 
 		if ( '' === $this->subject ) {
-			Logger::error( LogComponent::USER, 'Construction of User object failed: OIDC subject is missing' );
-			ErrorHandler::redirect_to_login_error( 'error', __( 'OpenID Connect subject is missing.', 'scouting-openid-connect' ), 'subject_is_missing' );
+			Logger::error( LogComponent::USER, 'OIDC subject is missing in the user data.' );
+			return new \WP_Error( 'subject_is_missing', __( 'OpenID Connect subject is missing.', 'scouting-openid-connect' ) );
 		}
 
-		// Validate email is present.
 		if ( empty( $this->email ) ) {
-			// Log only which claims are present/absent — never dump personal claim values.
-			$present_claims = implode( ', ', array_keys( $user_json_decoded ) );
-			Logger::error( LogComponent::USER, 'Construction of User object failed: Email is missing in the user data received from the OpenID Connect server. Present claims: ' . $present_claims, null, $this->sol_id );
-			ErrorHandler::redirect_to_login_error( 'error', __( 'Email is missing, make sure the "email" scope is enabled.', 'scouting-openid-connect' ), 'email_is_missing' );
+			Logger::error( LogComponent::USER, 'Email is missing in the user data received from the OpenID Connect server.', null, $this->sol_id );
+			return new \WP_Error( 'email_is_missing', __( 'Email is missing, make sure the "email" scope is enabled.', 'scouting-openid-connect' ) );
 		}
+
+		return true;
 	}
 
 	/**
@@ -409,12 +417,22 @@ class User {
 	 * @since 2.0.0 Changed account updates to use the SOL member ID.
 	 * @since 2.0.1 Restored compatibility with version 1.2.0 accounts.
 	 * @since 2.7.0 Returns the updated WordPress user ID.
+	 * @since 2.7.2 Verifies the account binding before updating a refreshed profile.
 	 *
-	 * @return int Updated WordPress user ID.
+	 * @param int $expected_user_id Existing account ID when refreshing a session, or zero during login.
+	 * @return int|\WP_Error Updated WordPress user ID or an update error.
 	 */
-	public function scouting_oidc_user_update(): int {
+	public function scouting_oidc_user_update( int $expected_user_id = 0 ): int|\WP_Error {
 		$user_id_by_sol_id = username_exists( $this->sol_id );
-		$user_id_by_email  = email_exists( $this->email );
+		if ( $expected_user_id > 0 &&
+			( $expected_user_id !== $user_id_by_sol_id ||
+				'true' !== get_user_meta( $expected_user_id, 'scouting_oidc_user', true ) ||
+				get_user_meta( $expected_user_id, 'scouting_oidc_subject', true ) !== $this->subject )
+		) {
+			return new \WP_Error( 'account_binding_mismatch', __( 'This SOL ID is already linked to another account.', 'scouting-openid-connect' ) );
+		}
+
+		$user_id_by_email = email_exists( $this->email );
 
 		// User exists by SOL ID and email, and both point to the same account.
 		if ( $user_id_by_sol_id && $user_id_by_email && $user_id_by_sol_id === $user_id_by_email ) {
@@ -437,7 +455,7 @@ class User {
 				// If the plus-addressed email is already in use by another account that is not the current user, redirect with an error message.
 				if ( $user_id_by_plus_address_email && $user_id_by_plus_address_email !== $user_id_by_sol_id ) {
 					Logger::error( LogComponent::USER, "Updating user '{$this->full_name}' failed: plus-addressed email '{$plus_address_email}' is already linked to another account", $user_id_by_sol_id, $this->sol_id );
-					ErrorHandler::redirect_to_login_error( 'error', __( 'Email address is already in use by another account', 'scouting-openid-connect' ), 'login_email_mismatch' );
+					return new \WP_Error( 'login_email_mismatch', __( 'Email address is already in use by another account', 'scouting-openid-connect' ) );
 				}
 
 				// Plus-addressed email is not in use by another account, safe to update the email to the plus-addressed version.
@@ -449,12 +467,15 @@ class User {
 				);
 				if ( is_wp_error( $result ) ) {
 					Logger::log_wp_error( LogComponent::USER, LogLevel::ERROR, $result, $user_id_by_sol_id, $this->sol_id );
+					if ( $expected_user_id > 0 ) {
+						return new \WP_Error( 'profile_update_failed' );
+					}
 				} else {
 					Logger::info( LogComponent::USER, "Updating user '{$this->full_name}' email address to plus-addressed version '{$plus_address_email}' succeeded", $user_id_by_sol_id, $this->sol_id );
 				}
 			} else {
 				Logger::error( LogComponent::USER, "Updating user '{$this->full_name}' failed: Email conflict for '{$this->email}' and duplicate-email strategy is not plus-addressing", $user_id_by_sol_id, $this->sol_id );
-				ErrorHandler::redirect_to_login_error( 'error', __( 'Email address is already in use by another account', 'scouting-openid-connect' ), 'login_email_mismatch' );
+				return new \WP_Error( 'login_email_mismatch', __( 'Email address is already in use by another account', 'scouting-openid-connect' ) );
 			}
 
 			// Update meta data.
@@ -473,6 +494,9 @@ class User {
 			);
 			if ( is_wp_error( $result ) ) {
 				Logger::log_wp_error( LogComponent::USER, LogLevel::ERROR, $result, $user_id_by_sol_id, $this->sol_id );
+				if ( $expected_user_id > 0 ) {
+					return new \WP_Error( 'profile_update_failed' );
+				}
 			} else {
 				Logger::info( LogComponent::USER, "Updating user '{$this->full_name}' email address succeeded", $user_id_by_sol_id, $this->sol_id );
 			}
@@ -482,7 +506,7 @@ class User {
 		} else {
 			// User not found by either SOL ID or email.
 			Logger::error( LogComponent::USER, "Updating user '{$this->full_name}' failed: no user found for SOL ID '{$this->sol_id}' or email '{$this->email}'", null, $this->sol_id );
-			ErrorHandler::redirect_to_login_error( 'error', __( 'User not found for update', 'scouting-openid-connect' ), 'user_not_found_for_update' );
+			return new \WP_Error( 'user_not_found_for_update', __( 'User not found for update', 'scouting-openid-connect' ) );
 		}
 
 		Logger::info( LogComponent::USER, "Updating user '{$this->full_name}' finished", $user_id_by_sol_id, $this->sol_id );
@@ -490,20 +514,18 @@ class User {
 		return (int) $user_id_by_sol_id;
 	}
 
-		/**
-		 * Logs in the user.
-		 *
-		 * @since 1.0.0
-		 * @since 1.0.1 Passed the user object to the core wp_login action.
-		 * @since 2.1.0 Fired the plugin-specific scouting_oidc_wp_login action.
-		 * @since Unreleased Passes normalized SOL role assignments to login integrations.
-		 *
-		 * @param array{available: bool, role_assignments: array} $login_role_assignments Login-safe SOL role assignment snapshot.
-		 */
-	public function scouting_oidc_user_login( array $login_role_assignments = array(
-		'available'        => false,
-		'role_assignments' => array(),
-	) ): void {
+	/**
+	 * Logs in the user.
+	 *
+	 * @since 1.0.0
+	 * @since 1.0.1 Passed the user object to the core wp_login action.
+	 * @since 2.1.0 Fired the plugin-specific scouting_oidc_wp_login action.
+	 * @since 2.7.2 Added the `$refresh_token` and `$id_token` parameters.
+	 *
+	 * @param string|null $refresh_token Refresh token from the validated interactive SOL login.
+	 * @param string|null $id_token ID token from the validated interactive SOL login.
+	 */
+	public function scouting_oidc_user_login( ?string $refresh_token = null, ?string $id_token = null ): void {
 		$user = get_user_by( 'login', $this->sol_id );
 
 		if ( ! $user ) {
@@ -512,23 +534,9 @@ class User {
 		}
 
 		wp_set_current_user( $user->ID, $user->user_login );
-		wp_set_auth_cookie( $user->ID, true );
+		RefreshSession::start( $user->ID, $this->subject, $refresh_token, $id_token );
 
 		Logger::info( LogComponent::USER, "User '{$this->full_name}' logged in successfully", $user->ID, $this->sol_id );
-
-		/**
-		 * Fires after a Scouting OpenID Connect user is logged in with SOL role assignments.
-		 *
-		 * @since Unreleased Includes the current, validated SOL role assignment snapshot.
-		 *
-		 * This hook runs before core's `wp_login` action so configured redirects
-		 * cannot terminate the request before integrations receive it.
-		 *
-		 * @param string                                      $user_login       Username.
-		 * @param \WP_User                                    $user             Logged-in user object.
-		 * @param array{available: bool, role_assignments: array} $login_role_assignments Login-safe SOL role assignment snapshot.
-		 */
-		do_action( 'scouting_oidc_wp_login_role_assignments', $user->user_login, $user, $login_role_assignments );
 
 		/**
 		 * Fires after a user is logged in through Scouting OpenID Connect.

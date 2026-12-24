@@ -11,8 +11,8 @@
 
 **Contributors:** [jobvk](https://github.com/jobvk) \
 **Requires at least:** 6.9.5 \
-**Tested up to:** 7.1 \
-**Stable tag:** 2.7.1 \
+**Tested up to:** 7.2 \
+**Stable tag:** 2.7.2 \
 **Tags:** scouting, scouting nederland, sol, openid connect, oidc \
 **License:** GPLv3 \
 **License URI:** <https://www.gnu.org/licenses/gpl-3.0.html>
@@ -85,15 +85,17 @@ Make sure you have the role `webmaster` in [SOL 3 (mijn.scouting.nl)](https://mi
 3. Add the Redirect URI, for example: <https://example.com/>.
 4. Add the Post Logout Redirect URI, for example: <https://example.com/>.
 5. Select the scopes you want to use. The `Email`, `Personal` and `Membership` scopes are required; \
-    The `Address`, `Phone number` scope is optional. \
+    The `Address`, `Phone number`, and `Roles and memberships` scopes are optional. \
     Currently the `Parents/guardians` scope is not supported.
 6. Select the organizations that can log in. \
     If your organization has sub-organizations, you can also select `Allow suborganizations.`
-7. Select to use the PKCE (code challenge).
-8. Press `Add Website`.
-9. Find the website you just created and click on ⓘ.
-10. Copy the Client ID, Client secret, and the scopes to your website.
-11. Fill in the OpenID Connect Settings with the copied data. Make sure the required scopes are present:
+7. Select `Use of PKCE (code challenge) is required`.
+8. Select `Refresh Token`. \
+    Optional: without refresh tokens, profile data and SOL roles are only updated when a user signs in.
+9. Press `Add OpenID Connect connection`.
+10. Find the website you just created and click on ⓘ.
+11. Copy the Client ID, Client secret, and the scopes to your website.
+12. Fill in the OpenID Connect Settings with the copied data. Make sure the required scopes are present:
     * `openid` (Required)
     * `membership` (Required)
     * `profile` (Required)
@@ -101,11 +103,13 @@ Make sure you have the role `webmaster` in [SOL 3 (mijn.scouting.nl)](https://mi
     * `address` (Optional)
     * `phone` (Optional)
     * `roles` (Optional)
-12. Fill in the General Settings.
-13. Press `Save Settings`.
-14. Log out and try to log in with the Scouts Login button.
+13. Fill in the General Settings.
+14. Press `Save Settings`.
+15. Log out and try to log in with the Scouts Login button.
 
 Every scope requested in WordPress must also be enabled for this website under **Managed websites** at **login.scouting.nl**. If SOL 3 rejects a scope, enable it for that connection or remove it from WordPress if it is optional and unused. Keep `openid`, `membership`, `profile`, and `email` enabled in both places. Site Health and provider discovery cannot verify the permissions granted to your individual connection.
+
+For a website you connected earlier, edit the connection at login.scouting.nl and select `Refresh Token` there. Users then sign out and back in once to start using them. No extra scope is needed.
 
 To use SOL roles, enable the `roles` scope for your website at [Managed websites at login.scouting.nl](https://login.scouting.nl/managed-websites) as well as in the plugin. See the [plugin documentation](https://github.com/scouting-nl/scouting-openid-connect/wiki/) for setup guidance.
 
@@ -141,109 +145,100 @@ The Info tab contains a **Scouting OpenID Connect** section that can be copied i
 
 ## Profile and access synchronization
 
-Profile data and enabled SOL roles are refreshed during SOL sign-in, not on return visits. A matching login deny rule ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. The plugin does not independently detect SOL revocations. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
+SOL sign-in creates a remembered WordPress session (14 days by default). If SOL issues a refresh token, the first normal visit after 24 hours refreshes profile data and enabled SOL roles. A successful refresh renews the WordPress session, but not beyond 30 days from the last interactive SOL sign-in. If the website allows a longer sign-in, that duration is kept. The 30-day limit is local to this plugin; SOL can reject the token earlier. Expired WordPress sessions cannot be restored by a refresh token. Sign out and back in once to enable renewal for a session created before this change.
 
-### Developer role assignments login hook
+Temporary failures do not extend the existing session; refresh is retried on a visit after an hour. This includes missing or invalid SOL role data; the roles from the last successful synchronization then stay in place. If SOL rejects the refresh token, automatic renewal stops. A matching deny rule on sign-in or refresh ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. There is no background polling. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
 
-The `scouting_oidc_wp_login_role_assignments` action runs after the
-authentication cookie is created and before post-login redirects. The
-existing `scouting_oidc_wp_login` action remains unchanged with its original
-two arguments and ordering, so existing integrations do not need changes:
+## Use SOL roles in another plugin
+
+These functions and this action need the `roles` scope. They only use the role data that SOL sent at the last sign-in or session refresh.
+
+### Check roles, units and organisations
+
+Call these functions from the `init` action or later. Without a user ID they check the current user, and only active roles count.
+
+| Function | Result |
+| --- | --- |
+| `scouting_oidc_get_role_ids( $user_id )` | The SOL role IDs of the user, or a `WP_Error` when there is no SOL role data for the user |
+| `scouting_oidc_user_has_role( $role_ids, $user_id )` | Whether the user has one of the roles |
+| `scouting_oidc_user_has_unit( $unit_ids, $user_id )` | Whether the user has a role in one of the organisation units |
+| `scouting_oidc_user_has_organisation( $organisation_ids, $user_id, $include_parents )` | Whether the user has a role in one of the organisations. Set `$include_parents` to `true` to also match parent organisations, such as the region |
+
+The checks accept one ID or an array of IDs. They return `false` when there is no SOL role data for the user. Organisation IDs are text with six digits, such as `'001234'`.
+
+```php
+if ( function_exists( 'scouting_oidc_user_has_unit' ) && scouting_oidc_user_has_unit( 12345 ) ) {
+	// The current user has a role in this unit.
+}
+```
+
+### Respond to updated roles
+
+The `scouting_oidc_roles_synchronized` action runs at every SOL sign-in and every session refresh, also when the roles are the same as before:
 
 ```php
 add_action(
-	'scouting_oidc_wp_login_role_assignments',
-	static function ( string $user_login, WP_User $user, array $login_role_assignments ): void {
-		if ( ! $login_role_assignments['available'] ) {
+	'scouting_oidc_roles_synchronized',
+	static function ( string $user_login, WP_User $user, array $role_assignments, string $context ): void {
+		if ( ! $role_assignments['available'] ) {
 			return;
 		}
 
-		foreach ( $login_role_assignments['role_assignments'] as $role_assignment ) {
+		foreach ( $role_assignments['role_assignments'] as $role_assignment ) {
 			$organisation      = $role_assignment['organisation'];
 			$organisation_unit = $role_assignment['organisation_unit'];
 			$role              = $role_assignment['role'];
 		}
 	},
 	10,
-	3
+	4
 );
 ```
 
-For example, the callback can receive this shape (done using wp_json_encode) :
+* `$context` is `login` or `refresh`.
+* `available` is `false` when SOL did not send role data at sign-in. This does not mean that the user has no roles.
+* The action also runs when a role-mapping rule denies access.
+* At sign-in the user is not logged in yet. Use `$user`, not the current user.
+
+The third parameter has this shape. The dates are in UTC, so this role starts on 1 January 2026 in the Netherlands:
 
 ```json
-
-Save New Duplicate & Edit Raw Text
 {
-    "user_login": "1234567",
     "available": true,
     "role_assignments": [
         {
             "organisation": {
-                "id": "001038",
-                "name": "St. George",
+                "id": "001234",
+                "name": "Example Group",
                 "parents_known": true,
                 "parents": [
                     {
-                        "id": "001037",
-                        "name": "Scouting Regio Drenthe"
+                        "id": "005678",
+                        "name": "Example Region"
                     }
                 ]
             },
             "organisation_unit": {
-                "id": 41807,
-                "name": "Draeckenstam",
+                "id": 12345,
+                "name": "Example Unit",
                 "type": "Game Section",
                 "game_section_type": "Roverscouts",
                 "category": "Land",
                 "nature": "Gemengd"
             },
             "role": {
-                "id": 138887,
+                "id": 67890,
                 "name": "Lid",
                 "type": "Participant",
                 "member_type": "Jeugdlid",
                 "category": null
             },
-            "start_date": "2024-02-02 23:00:00.000000",
-            "end_date": null
-        },
-        {
-            "organisation": {
-                "id": "001304",
-                "name": "Noordelijk PinksterKamp",
-                "parents_known": true,
-                "parents": [
-                    {
-                        "id": "351904",
-                        "name": "Interregionale activiteiten"
-                    }
-                ]
-            },
-            "organisation_unit": {
-                "id": 51555,
-                "name": "Materiaal",
-                "type": "Committee",
-                "game_section_type": null,
-                "category": null,
-                "nature": "Gemengd"
-            },
-            "role": {
-                "id": 399845,
-                "name": "Vrijwilliger",
-                "type": "Function",
-                "member_type": "Kaderlid",
-                "category": "Vrijwilliger"
-            },
-            "start_date": "2026-05-14 22:00:00.000000",
+            "start_date": "2025-12-31 23:00:00.000000",
             "end_date": null
         }
     ]
 }
 ```
-`available` is `false` when the `roles` scope or role claims were
-unavailable; this must not be interpreted as proof that the user has no role
-assignments.
 
 ## Frequently Asked Questions
 

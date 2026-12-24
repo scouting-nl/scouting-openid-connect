@@ -2,8 +2,8 @@
 Contributors: jobvk
 Tags: scouting, scouting nederland, sol, openid connect, oidc
 Requires at least: 6.9.5
-Tested up to: 7.1
-Stable tag: 2.7.1
+Tested up to: 7.2
+Stable tag: 2.7.2
 Requires PHP: 8.2
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -22,7 +22,7 @@ Do not report security vulnerabilities in a public issue or support topic. Follo
 
 == Documentation ==
 
-Detailed administrator, deployment, privacy, data-lifecycle, troubleshooting, and developer documentation is available in the project wiki: https://github.com/scouting-nl/scouting-openid-connect/wiki
+Detailed administrator, deployment, privacy, data-lifecycle, troubleshooting, and developer documentation is available in the project [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki).
 
 == Installation ==
 
@@ -33,15 +33,17 @@ Make sure you have the role `webmaster` in [SOL 3 (mijn.scouting.nl)](https://mi
 3. Add the Redirect URI, for example: https://example.com/.
 4. Add the Post Logout Redirect URI, for example: https://example.com/.
 5. Select the scopes you want to use. The `Email`, `Personal` and `Membership` scopes are required; \
-    The `Address`, `Phone number` scope is optional. \
+    The `Address`, `Phone number`, and `Roles and memberships` scopes are optional. \
     Currently the `Parents/guardians` scope is not supported.
 6. Select the organizations that can log in. \
     If your organization has sub-organizations, you can also select `Allow suborganizations.`
-7. Select to use the PKCE (code challenge).
-8. Press `Add Website`.
-9. Find the website you just created and click on ⓘ.
-10. Copy the Client ID, Client secret, and the scopes to your website.
-11. Fill in the OpenID Connect Settings with the copied data. Make sure the required scopes are present:
+7. Select `Use of PKCE (code challenge) is required`.
+8. Select `Refresh Token`. \
+    Optional: without refresh tokens, profile data and SOL roles are only updated when a user signs in.
+9. Press `Add OpenID Connect connection`.
+10. Find the website you just created and click on ⓘ.
+11. Copy the Client ID, Client secret, and the scopes to your website.
+12. Fill in the OpenID Connect Settings with the copied data. Make sure the required scopes are present:
     - `openid` (Required)
     - `membership` (Required)
     - `profile` (Required)
@@ -49,11 +51,13 @@ Make sure you have the role `webmaster` in [SOL 3 (mijn.scouting.nl)](https://mi
     - `address` (Optional)
     - `phone` (Optional)
     - `roles` (Optional)
-12. Fill in the General Settings.
-13. Press `Save Settings`.
-14. Log out and try to log in with the Scouts Login button.
+13. Fill in the General Settings.
+14. Press `Save Settings`.
+15. Log out and try to log in with the Scouts Login button.
 
 Every scope requested in WordPress must also be enabled for this website under Managed websites at login.scouting.nl. If SOL 3 rejects a scope, enable it for that connection or remove it from WordPress if it is optional and unused. Keep openid, membership, profile, and email enabled in both places. Site Health and provider discovery cannot verify the permissions granted to your individual connection.
+
+For a website you connected earlier, edit the connection at login.scouting.nl and select `Refresh Token` there. Users then sign out and back in once to start using them. No extra scope is needed.
 
 To use SOL roles, enable the roles scope for your website at [Managed websites at login.scouting.nl](https://login.scouting.nl/managed-websites) as well as in the plugin. See the [plugin documentation](https://github.com/scouting-nl/scouting-openid-connect/wiki/) for setup guidance.
 
@@ -77,7 +81,9 @@ The Info tab contains a Scouting OpenID Connect section that can be copied into 
 
 == Profile and access synchronization ==
 
-Profile data and enabled SOL roles are refreshed during SOL sign-in, not on return visits. A matching login deny rule ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. The plugin does not independently detect SOL revocations. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
+SOL sign-in creates a remembered WordPress session (14 days by default). If SOL issues a refresh token, the first normal visit after 24 hours refreshes profile data and enabled SOL roles. A successful refresh renews the WordPress session, but not beyond 30 days from the last interactive SOL sign-in. If the website allows a longer sign-in, that duration is kept. The 30-day limit is local to this plugin; SOL can reject the token earlier. Expired WordPress sessions cannot be restored by a refresh token. Sign out and back in once to enable renewal for a session created before this change.
+
+Temporary failures do not extend the existing session; refresh is retried on a visit after an hour. This includes missing or invalid SOL role data; the roles from the last successful synchronization then stay in place. If SOL rejects the refresh token, automatic renewal stops. A matching deny rule on sign-in or refresh ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. There is no background polling. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
 
 == Frequently Asked Questions ==
 
@@ -106,6 +112,12 @@ Currently not, but this is planned for a future update of this plugin.
 4. Support Page
 
 == Changelog ==
+
+= 2.7.2 =
+* Added support for SOL refresh tokens. The first visit after 24 hours refreshes profile data and SOL roles and renews the WordPress login, up to 30 days after the last SOL sign-in. Select `Refresh Token` for your connection at login.scouting.nl, then sign out and back in once.
+* Added the `Refresh Token` option to the setup guide and matched the other option names to login.scouting.nl.
+* Logging out now also ends the SOL session when the sign-in was more than an hour ago.
+* Tested up to: `7.2`.
 
 = 2.7.1 =
 * When a completed SOL login is denied by a role-mapping rule, existing WordPress sessions are ended and plugin-managed roles are removed. Manual roles and the account are preserved.

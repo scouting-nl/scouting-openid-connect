@@ -263,6 +263,37 @@ class RolesAuthorization {
 	}
 
 	/**
+	 * Checks whether usable SOL role data is stored for a user.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param int $user_id WordPress user ID.
+	 * @return bool Whether the roles scope is enabled and SOL role data is available.
+	 */
+	public static function scouting_oidc_roles_authorization_has_role_data( int $user_id ): bool {
+		return self::scouting_oidc_roles_authorization_has_roles_scope() && 'yes' === get_user_meta( $user_id, 'scouting_oidc_roles_available', true );
+	}
+
+	/**
+	 * Gets active SOL assignments for the public functions.
+	 *
+	 * Other plugins can ask this for every visitor, so missing SOL role data is not logged.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param int|null $user_id WordPress user ID, or null for the current user.
+	 * @return array|\WP_Error Active assignments, or an unavailable-data/read error.
+	 */
+	public static function scouting_oidc_roles_authorization_get_public_assignments( ?int $user_id ): array|\WP_Error {
+		$user_id = $user_id ?? get_current_user_id();
+		if ( $user_id > 0 && ! self::scouting_oidc_roles_authorization_has_role_data( $user_id ) ) {
+			return new \WP_Error( 'sol_assignments_unavailable' );
+		}
+
+		return self::scouting_oidc_roles_authorization_get_active_assignments( $user_id );
+	}
+
+	/**
 	 * Gets active SOL assignments for a user.
 	 *
 	 * @since 2.7.0 Reads active SOL role assignments for authorization.
@@ -275,7 +306,7 @@ class RolesAuthorization {
 			return array();
 		}
 
-		if ( ! self::scouting_oidc_roles_authorization_has_roles_scope() || 'yes' !== get_user_meta( $user_id, 'scouting_oidc_roles_available', true ) ) {
+		if ( ! self::scouting_oidc_roles_authorization_has_role_data( $user_id ) ) {
 			Logger::warning( LogComponent::ROLES, 'SOL assignments are unavailable for authorization; enable the roles scope and complete a fresh OIDC login.', $user_id );
 			return new \WP_Error( 'sol_assignments_unavailable', __( 'Your access level could not be updated. Please contact the site administrator.', 'scouting-openid-connect' ) );
 		}

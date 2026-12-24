@@ -25,26 +25,39 @@ class RolesSync {
 	 * authorization. An explicitly empty assignment list removes
 	 * the user's previously synchronized SOL assignments.
 	 *
+	 * A session refresh has no sign-in to deny. It keeps available assignments
+	 * in use until new role data has been saved.
+	 *
 	 * @since 2.7.0 Synchronizes UserInfo role claims.
+	 * @since 2.7.2 Added the `$refresh` parameter.
 	 *
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $user_info Validated UserInfo response.
+	 * @param bool  $refresh Optional. Whether an existing session is being refreshed. Default false.
 	 * @return bool Whether synchronization succeeded or optional role claims were absent.
 	 */
-	public static function scouting_oidc_roles_sync_user_info( int $user_id, array $user_info ): bool {
+	public static function scouting_oidc_roles_sync_user_info( int $user_id, array $user_info, bool $refresh = false ): bool {
 		if ( $user_id <= 0 || ! get_userdata( $user_id ) ) {
 			Logger::warning( LogComponent::ROLES, 'Skipped SOL role synchronization because the WordPress user could not be found.', $user_id > 0 ? $user_id : null );
 			return false;
 		}
 
-		RolesAuthorization::scouting_oidc_roles_authorization_clear_active_assignments_cache( $user_id );
-		update_user_meta( $user_id, 'scouting_oidc_roles_available', 'no' );
-		if ( 'no' !== get_user_meta( $user_id, 'scouting_oidc_roles_available', true ) ) {
-			Logger::error( LogComponent::ROLES, 'Could not invalidate stored SOL assignments before synchronization.', $user_id );
+		$role_graph  = self::scouting_oidc_roles_sync_normalize_role_graph( $user_info );
+		$keep_stored = $refresh && 'yes' === get_user_meta( $user_id, 'scouting_oidc_roles_available', true );
+		if ( $keep_stored && ! is_array( $role_graph ) ) {
+			Logger::warning( LogComponent::ROLES, 'SOL role data was missing or invalid during a session refresh; stored assignments were kept.', $user_id );
 			return false;
 		}
 
-		$role_graph = self::scouting_oidc_roles_sync_normalize_role_graph( $user_info );
+		RolesAuthorization::scouting_oidc_roles_authorization_clear_active_assignments_cache( $user_id );
+		if ( ! $keep_stored ) {
+			update_user_meta( $user_id, 'scouting_oidc_roles_available', 'no' );
+			if ( 'no' !== get_user_meta( $user_id, 'scouting_oidc_roles_available', true ) ) {
+				Logger::error( LogComponent::ROLES, 'Could not invalidate stored SOL assignments before synchronization.', $user_id );
+				return false;
+			}
+		}
+
 		if ( null === $role_graph ) {
 			Logger::warning( LogComponent::ROLES, 'SOL role data is unavailable; stored assignments cannot authorize access.', $user_id );
 			return true;
@@ -70,18 +83,18 @@ class RolesSync {
 	}
 
 	/**
-	 * Builds a login-safe snapshot of the user's current SOL role assignments.
+	 * Builds a snapshot of the user's current SOL role assignments for integrations.
 	 *
 	 * The snapshot contains only normalized organisation, organisation unit,
 	 * and role metadata needed by integrations. Personal profile claims and
 	 * raw UserInfo values are never included.
 	 *
-	 * @since Unreleased Provides current SOL role assignments to login integrations.
+	 * @since Unreleased
 	 *
 	 * @param array $user_info Validated UserInfo response.
 	 * @return array{available: bool, role_assignments: array}|\WP_Error Assignment snapshot or invalid-data error.
 	 */
-	public static function scouting_oidc_roles_sync_get_login_role_assignments( array $user_info ): array|\WP_Error {
+	public static function scouting_oidc_roles_sync_get_role_assignments( array $user_info ): array|\WP_Error {
 		$role_graph = self::scouting_oidc_roles_sync_normalize_role_graph( $user_info );
 		if ( is_wp_error( $role_graph ) ) {
 			return $role_graph;
