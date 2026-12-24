@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Added functions for other plugins to read and check a user's active SOL roles: `scouting_oidc_get_role_assignments()`, `scouting_oidc_get_role_ids()`, `scouting_oidc_user_has_role()`, `scouting_oidc_user_has_unit()` and `scouting_oidc_user_has_organisation()`.
+- Added the `scouting_oidc_is_sol_user()` function to check whether an account is linked to SOL.
+- Added the `scouting_oidc_roles_synchronized` action, which passes the user's current SOL roles, organisation units and organisations at every sign-in and session refresh.
+- Fixed the login and logout redirects, which ended the request too early. The `scouting_oidc_wp_login` action and the `wp_login` and `wp_logout` actions of other plugins now run before the redirect.
+
 ## [[2.7.2](https://github.com/scouting-nl/scouting-openid-connect/releases/tag/2.7.2)] - 24/12/2026
 
 - Added support for SOL refresh tokens. The first visit after 24 hours refreshes profile data and SOL roles and renews the WordPress login, up to 30 days after the last SOL sign-in. Select `Refresh Token` for your connection at login.scouting.nl, then sign out and back in once.

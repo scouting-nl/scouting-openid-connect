@@ -149,6 +149,101 @@ SOL sign-in creates a remembered WordPress session (14 days by default). If SOL 
 
 Temporary failures do not extend the existing session; refresh is retried on a visit after an hour. This includes missing or invalid SOL role data; the roles from the last successful synchronization then stay in place. If SOL rejects the refresh token, automatic renewal stops. A matching deny rule on sign-in or refresh ends existing WordPress sessions and removes plugin-managed roles, preserving manual roles and the account. There is no background polling. See the [wiki](https://github.com/scouting-nl/scouting-openid-connect/wiki/Account-Management-and-Authorization#offboarding-and-access-removal) for access limitations and [data-lifecycle details](https://github.com/scouting-nl/scouting-openid-connect/wiki/Users-and-Data-Lifecycle).
 
+## Use SOL roles in another plugin
+
+The role functions and the action need the `roles` scope. They only use the role data that SOL sent at the last sign-in or session refresh.
+
+### Check roles, units and organisations
+
+Call these functions from the `init` action or later. Without a user ID they check the current user, and only active roles count.
+
+| Function | Result |
+| --- | --- |
+| `scouting_oidc_is_sol_user( $user_id )` | Whether the account is linked to SOL. This also works without the `roles` scope |
+| `scouting_oidc_get_role_assignments( $user_id )` | The roles of the user with their organisation, organisation unit and dates, or a `WP_Error` when there is no SOL role data for the user |
+| `scouting_oidc_get_role_ids( $user_id )` | The SOL role IDs of the user, or a `WP_Error` when there is no SOL role data for the user |
+| `scouting_oidc_user_has_role( $role_ids, $user_id )` | Whether the user has one of the roles |
+| `scouting_oidc_user_has_unit( $unit_ids, $user_id )` | Whether the user has a role in one of the organisation units |
+| `scouting_oidc_user_has_organisation( $organisation_ids, $user_id, $include_parents )` | Whether the user has a role in one of the organisations. Set `$include_parents` to `true` to also match parent organisations, such as the region |
+
+The checks accept one ID or an array of IDs. They return `false` when there is no SOL role data for the user. Organisation IDs are text with six digits, such as `'001234'`.
+
+`scouting_oidc_get_role_assignments()` returns a list with the same fields as `role_assignments` in the example below, without `parents_known`.
+
+```php
+if ( function_exists( 'scouting_oidc_user_has_unit' ) && scouting_oidc_user_has_unit( 12345 ) ) {
+	// The current user has a role in this unit.
+}
+```
+
+### Respond to updated roles
+
+The `scouting_oidc_roles_synchronized` action runs at every SOL sign-in and every session refresh, also when the roles are the same as before:
+
+```php
+add_action(
+	'scouting_oidc_roles_synchronized',
+	static function ( string $user_login, WP_User $user, array $role_assignments, string $context ): void {
+		if ( ! $role_assignments['available'] ) {
+			return;
+		}
+
+		foreach ( $role_assignments['role_assignments'] as $role_assignment ) {
+			$organisation      = $role_assignment['organisation'];
+			$organisation_unit = $role_assignment['organisation_unit'];
+			$role              = $role_assignment['role'];
+		}
+	},
+	10,
+	4
+);
+```
+
+* `$context` is `login` or `refresh`.
+* `available` is `false` when SOL did not send role data at sign-in. This does not mean that the user has no roles.
+* The action also runs when a role-mapping rule denies access.
+* At sign-in the user is not logged in yet. Use `$user`, not the current user.
+
+The third parameter has this shape. The dates are in UTC, so this role starts on 1 January 2026 in the Netherlands:
+
+```json
+{
+    "available": true,
+    "role_assignments": [
+        {
+            "organisation": {
+                "id": "001234",
+                "name": "Example Group",
+                "parents_known": true,
+                "parents": [
+                    {
+                        "id": "005678",
+                        "name": "Example Region"
+                    }
+                ]
+            },
+            "organisation_unit": {
+                "id": 12345,
+                "name": "Example Unit",
+                "type": "Game Section",
+                "game_section_type": "Roverscouts",
+                "category": "Land",
+                "nature": "Gemengd"
+            },
+            "role": {
+                "id": 67890,
+                "name": "Lid",
+                "type": "Participant",
+                "member_type": "Jeugdlid",
+                "category": null
+            },
+            "start_date": "2025-12-31 23:00:00.000000",
+            "end_date": null
+        }
+    ]
+}
+```
+
 ## Frequently Asked Questions
 
 ### Do I need to be part of Scouting Nederland to use this?

@@ -375,9 +375,12 @@ class Auth {
 
 		// Promote the redirect only after successful callback validation and right before login.
 		$this->oidc_client->apply_redirect_for_state_to_session( $state );
+		// The configured redirect ends the request, so it runs after all login actions instead of inside wp_login.
+		remove_action( 'wp_login', array( $this, 'scouting_oidc_auth_queue_login_redirect' ), PHP_INT_MIN );
 		$user->scouting_oidc_user_login( $this->oidc_client->get_refresh_token(), $this->oidc_client->get_id_token() );
+		$this->scouting_oidc_auth_login_redirect( $user->get_username() );
 
-		// Configured post-login redirects exit from the wp_login hook. Clean OIDC callback parameters for the default flow.
+		// Clean OIDC callback parameters for the default flow.
 		wp_safe_redirect( home_url( '/' ) );
 		exit;
 	}
@@ -535,6 +538,7 @@ class Auth {
 	 *
 	 * @since 2.7.0 Enforces enabled SOL role mappings; preserves existing roles or assigns new users the default when disabled.
 	 * @since 2.7.2 Shares enforcement with session renewal without treating unavailable role data as an explicit denial.
+	 * @since Unreleased Fires the scouting_oidc_roles_synchronized action.
 	 *
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $user_info Validated UserInfo response.
@@ -552,6 +556,49 @@ class Auth {
 			return new \WP_Error( 'roles_sync_failed', __( 'Your access level could not be updated. Please contact the site administrator.', 'scouting-openid-connect' ) );
 		}
 
+		$mapping = $this->scouting_oidc_auth_apply_role_mapping( $user_id, $new_user, $refresh );
+		if ( ! $roles_enabled ) {
+			return $mapping;
+		}
+
+		$user             = get_userdata( $user_id );
+		$role_assignments = RolesSync::scouting_oidc_roles_sync_get_role_assignments( $user_info );
+		if ( $user && ! is_wp_error( $role_assignments ) ) {
+			/**
+			 * Fires after SOL roles are synchronized at sign-in or during a session refresh.
+			 *
+			 * Runs after the role mapping, also when a deny rule blocks access. At sign-in
+			 * the user is not logged in yet, so use `$user` instead of the current user.
+			 *
+			 * @since Unreleased
+			 *
+			 * @param string   $user_login       Username.
+			 * @param \WP_User $user             User whose SOL roles were synchronized.
+			 * @param array    $role_assignments {
+			 *     Current SOL role assignments.
+			 *
+			 *     @type bool  $available        Whether SOL sent role data. False does not mean that the user has no roles.
+			 *     @type array $role_assignments Active assignments with their organisation, organisation unit, role and UTC dates.
+			 * }
+			 * @param string   $context          Either 'login' or 'refresh'.
+			 */
+			do_action( 'scouting_oidc_roles_synchronized', $user->user_login, $user, $role_assignments, $refresh ? 'refresh' : 'login' );
+		}
+
+		return $mapping;
+	}
+
+	/**
+	 * Applies the SOL role mapping to the WordPress account.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param int  $user_id WordPress user ID.
+	 * @param bool $new_user Whether the account was created during this login.
+	 * @param bool $refresh Whether an existing session is being refreshed.
+	 * @return true|\WP_Error Whether the role mapping was applied and allowed access.
+	 */
+	private function scouting_oidc_auth_apply_role_mapping( int $user_id, bool $new_user, bool $refresh ): true|\WP_Error {
 		if ( $refresh ) {
 			$preview = RolesAuthorization::scouting_oidc_roles_authorization_get_user_preview( $user_id );
 			if ( is_wp_error( $preview ) ) {
@@ -648,6 +695,18 @@ class Auth {
 	}
 
 	/**
+	 * Queues the login redirect as the last wp_login action.
+	 *
+	 * Runs when wp_login starts, so the redirect also comes after actions that
+	 * other plugins added with the lowest priority, such as a two-factor check.
+	 *
+	 * @since Unreleased
+	 */
+	public function scouting_oidc_auth_queue_login_redirect(): void {
+		add_action( 'wp_login', array( $this, 'scouting_oidc_auth_login_redirect' ), PHP_INT_MAX );
+	}
+
+	/**
 	 * Redirects after login based on settings.
 	 *
 	 * @since 1.0.0
@@ -700,6 +759,15 @@ class Auth {
 		} else {
 			return;
 		}
+	}
+
+	/**
+	 * Queues the logout redirect as the last wp_logout action.
+	 *
+	 * @since Unreleased
+	 */
+	public function scouting_oidc_auth_queue_logout_redirect(): void {
+		add_action( 'wp_logout', array( $this, 'scouting_oidc_auth_logout_redirect' ), PHP_INT_MAX );
 	}
 
 	/**
