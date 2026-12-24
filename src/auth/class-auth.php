@@ -538,7 +538,7 @@ class Auth {
 	 *
 	 * @since 2.7.0 Enforces enabled SOL role mappings; preserves existing roles or assigns new users the default when disabled.
 	 * @since 2.7.2 Shares enforcement with session renewal without treating unavailable role data as an explicit denial.
-	 * @since Unreleased Fires the scouting_oidc_roles_synchronized action.
+	 * @since 2.7.2 Fires the scouting_oidc_roles_synchronized action.
 	 *
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $user_info Validated UserInfo response.
@@ -570,7 +570,7 @@ class Auth {
 			 * Runs after the role mapping, also when a deny rule blocks access. At sign-in
 			 * the user is not logged in yet, so use `$user` instead of the current user.
 			 *
-			 * @since Unreleased
+			 * @since 2.7.2
 			 *
 			 * @param string   $user_login       Username.
 			 * @param \WP_User $user             User whose SOL roles were synchronized.
@@ -591,7 +591,7 @@ class Auth {
 	/**
 	 * Applies the SOL role mapping to the WordPress account.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 *
 	 * @param int  $user_id WordPress user ID.
 	 * @param bool $new_user Whether the account was created during this login.
@@ -700,7 +700,7 @@ class Auth {
 	 * Runs when wp_login starts, so the redirect also comes after actions that
 	 * other plugins added with the lowest priority, such as a two-factor check.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 */
 	public function scouting_oidc_auth_queue_login_redirect(): void {
 		add_action( 'wp_login', array( $this, 'scouting_oidc_auth_login_redirect' ), PHP_INT_MAX );
@@ -764,7 +764,7 @@ class Auth {
 	/**
 	 * Queues the logout redirect as the last wp_logout action.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 */
 	public function scouting_oidc_auth_queue_logout_redirect(): void {
 		add_action( 'wp_logout', array( $this, 'scouting_oidc_auth_logout_redirect' ), PHP_INT_MAX );

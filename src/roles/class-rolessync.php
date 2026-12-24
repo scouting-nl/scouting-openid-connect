@@ -89,7 +89,7 @@ class RolesSync {
 	 * and role metadata needed by integrations. Personal profile claims and
 	 * raw UserInfo values are never included.
 	 *
-	 * @since Unreleased
+	 * @since 2.7.2
 	 *
 	 * @param array $user_info Validated UserInfo response.
 	 * @return array{available: bool, role_assignments: array}|\WP_Error Assignment snapshot or invalid-data error.
