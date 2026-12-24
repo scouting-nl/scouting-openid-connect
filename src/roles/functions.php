@@ -13,6 +13,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Checks whether an account is linked to SOL.
+ *
+ * Unlike the other functions, this one does not need the roles scope.
+ *
+ * @since Unreleased
+ *
+ * @param int|null $user_id Optional. WordPress user ID. Default current user.
+ * @return bool Whether the user has signed in with SOL.
+ */
+function scouting_oidc_is_sol_user( ?int $user_id = null ): bool {
+	return 'true' === get_user_meta( $user_id ?? get_current_user_id(), 'scouting_oidc_user', true );
+}
+
+/**
+ * Gets a user's active SOL roles with their organisation, organisation unit and dates.
+ *
+ * @since Unreleased
+ *
+ * @param int|null $user_id Optional. WordPress user ID. Default current user.
+ * @return array[]|WP_Error {
+ *     Active role assignments, or an error when the SOL role data is not available.
+ *
+ *     @type array       $organisation      The `id`, `name` and direct `parents` of the organisation.
+ *     @type array       $organisation_unit The `id`, `name`, `type`, `game_section_type`, `category` and `nature` of the organisation unit.
+ *     @type array       $role              The `id`, `name`, `type`, `member_type` and `category` of the role.
+ *     @type string      $start_date        Start date and time in UTC.
+ *     @type string|null $end_date          End date and time in UTC, or null when there is no end date.
+ * }
+ */
+function scouting_oidc_get_role_assignments( ?int $user_id = null ): array|WP_Error {
+	return RolesAuthorization::scouting_oidc_roles_authorization_get_assignment_details( $user_id ?? get_current_user_id() );
+}
+
+/**
  * Gets the IDs of a user's active SOL roles.
  *
  * @since Unreleased

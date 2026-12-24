@@ -365,6 +365,120 @@ class RolesAuthorization {
 	}
 
 	/**
+	 * Gets active SOL assignments with their names and dates for the public functions.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param int $user_id WordPress user ID.
+	 * @return array|\WP_Error Active assignments with their organisation, organisation unit, role and UTC dates, or an unavailable-data/read error.
+	 */
+	public static function scouting_oidc_roles_authorization_get_assignment_details( int $user_id ): array|\WP_Error {
+		if ( $user_id <= 0 ) {
+			return array();
+		}
+
+		if ( ! self::scouting_oidc_roles_authorization_has_role_data( $user_id ) ) {
+			return new \WP_Error( 'sol_assignments_unavailable' );
+		}
+
+		global $wpdb;
+
+		$assignments_table   = $wpdb->prefix . 'scouting_oidc_sol_role_assignments';
+		$roles_table         = $wpdb->prefix . 'scouting_oidc_sol_roles';
+		$units_table         = $wpdb->prefix . 'scouting_oidc_sol_organisation_units';
+		$organisations_table = $wpdb->prefix . 'scouting_oidc_sol_organisations';
+		$parents_table       = $wpdb->prefix . 'scouting_oidc_sol_organisation_parents';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT assignment.start_date, assignment.end_date, ' .
+				'role.role_id, role.role_name, role.role_type, role.member_type, role.category AS role_category, ' .
+				'unit.organisation_unit_id, unit.name AS unit_name, unit.unit_type, unit.game_section_type, unit.category AS unit_category, unit.nature, ' .
+				'organisation.organisation_id, organisation.name AS organisation_name ' .
+				'FROM %i AS assignment ' .
+				'INNER JOIN %i AS role ON role.role_id = assignment.role_id ' .
+				'INNER JOIN %i AS unit ON unit.organisation_unit_id = role.organisation_unit_id ' .
+				'INNER JOIN %i AS organisation ON organisation.organisation_id = unit.organisation_id ' .
+				'WHERE assignment.user_id = %d ' .
+				'AND assignment.start_date <= UTC_TIMESTAMP(6) ' .
+				'AND ( assignment.end_date IS NULL OR assignment.end_date >= UTC_TIMESTAMP(6) ) ' .
+				'ORDER BY assignment.start_date, role.role_id',
+				$assignments_table,
+				$roles_table,
+				$units_table,
+				$organisations_table,
+				$user_id
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			Logger::error( LogComponent::ROLES, 'Could not read SOL assignment details.', $user_id );
+			return new \WP_Error( 'sol_assignments_read_failed' );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$parent_rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT DISTINCT link.child_organisation_id, parent.organisation_id, parent.name ' .
+				'FROM %i AS assignment ' .
+				'INNER JOIN %i AS role ON role.role_id = assignment.role_id ' .
+				'INNER JOIN %i AS unit ON unit.organisation_unit_id = role.organisation_unit_id ' .
+				'INNER JOIN %i AS link ON link.child_organisation_id = unit.organisation_id ' .
+				'INNER JOIN %i AS parent ON parent.organisation_id = link.parent_organisation_id ' .
+				'WHERE assignment.user_id = %d ' .
+				'ORDER BY parent.organisation_id',
+				$assignments_table,
+				$roles_table,
+				$units_table,
+				$parents_table,
+				$organisations_table,
+				$user_id
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $parent_rows ) || '' !== $wpdb->last_error ) {
+			Logger::error( LogComponent::ROLES, 'Could not read SOL assignment details.', $user_id );
+			return new \WP_Error( 'sol_hierarchy_read_failed' );
+		}
+
+		$parents = array();
+		foreach ( $parent_rows as $parent_row ) {
+			$parents[ $parent_row['child_organisation_id'] ][] = array(
+				'id'   => $parent_row['organisation_id'],
+				'name' => $parent_row['name'],
+			);
+		}
+
+		return array_map(
+			static fn( array $row ): array => array(
+				'organisation'      => array(
+					'id'      => $row['organisation_id'],
+					'name'    => $row['organisation_name'],
+					'parents' => $parents[ $row['organisation_id'] ] ?? array(),
+				),
+				'organisation_unit' => array(
+					'id'                => (int) $row['organisation_unit_id'],
+					'name'              => $row['unit_name'],
+					'type'              => $row['unit_type'],
+					'game_section_type' => $row['game_section_type'],
+					'category'          => $row['unit_category'],
+					'nature'            => $row['nature'],
+				),
+				'role'              => array(
+					'id'          => (int) $row['role_id'],
+					'name'        => $row['role_name'],
+					'type'        => $row['role_type'],
+					'member_type' => $row['member_type'],
+					'category'    => $row['role_category'],
+				),
+				'start_date'        => $row['start_date'],
+				'end_date'          => $row['end_date'],
+			),
+			$rows
+		);
+	}
+
+	/**
 	 * Gets each organisation together with every reachable parent organisation.
 	 *
 	 * @since 2.7.0 Shares SOL organisation hierarchy matches with the mapping editor.

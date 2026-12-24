@@ -49,11 +49,11 @@ require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesauthorization.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolessync.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesexplorer.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesadmin.php';
+require_once SCOUTING_OIDC_PATH . 'src/roles/functions.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-logger.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-cronjobs.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-mail.php';
 require_once SCOUTING_OIDC_PATH . 'src/woocommerce/class-woocommercerestrictions.php';
-require_once SCOUTING_OIDC_PATH . 'src/functions.php';
 
 use ScoutingOIDC\Auth;
 use ScoutingOIDC\Session;
@@ -188,11 +188,11 @@ add_filter(
 	}
 );
 
-// Add login redirect.
-add_action( 'wp_login', array( $scouting_oidc_auth, 'scouting_oidc_auth_login_redirect' ) );
+// Add login redirect. It ends the request, so it is queued to run after the actions of all other plugins.
+add_action( 'wp_login', array( $scouting_oidc_auth, 'scouting_oidc_auth_queue_login_redirect' ), PHP_INT_MIN, 0 );
 
-// Add logout redirect.
-add_action( 'wp_logout', array( $scouting_oidc_auth, 'scouting_oidc_auth_logout_redirect' ), 10, 1 );
+// Add logout redirect, also after the actions of all other plugins.
+add_action( 'wp_logout', array( $scouting_oidc_auth, 'scouting_oidc_auth_queue_logout_redirect' ), PHP_INT_MIN, 0 );
 
 // Daily cleanup for logs older than the configured retention period.
 add_action( CronJobs::CLEANUP_CRON_HOOK, array( CronJobs::class, 'scouting_oidc_logger_cleanup_old_logs' ) );

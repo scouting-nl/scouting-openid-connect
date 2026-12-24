@@ -151,7 +151,7 @@ Temporary failures do not extend the existing session; refresh is retried on a v
 
 ## Use SOL roles in another plugin
 
-These functions and this action need the `roles` scope. They only use the role data that SOL sent at the last sign-in or session refresh.
+The role functions and the action need the `roles` scope. They only use the role data that SOL sent at the last sign-in or session refresh.
 
 ### Check roles, units and organisations
 
@@ -159,12 +159,16 @@ Call these functions from the `init` action or later. Without a user ID they che
 
 | Function | Result |
 | --- | --- |
+| `scouting_oidc_is_sol_user( $user_id )` | Whether the account is linked to SOL. This also works without the `roles` scope |
+| `scouting_oidc_get_role_assignments( $user_id )` | The roles of the user with their organisation, organisation unit and dates, or a `WP_Error` when there is no SOL role data for the user |
 | `scouting_oidc_get_role_ids( $user_id )` | The SOL role IDs of the user, or a `WP_Error` when there is no SOL role data for the user |
 | `scouting_oidc_user_has_role( $role_ids, $user_id )` | Whether the user has one of the roles |
 | `scouting_oidc_user_has_unit( $unit_ids, $user_id )` | Whether the user has a role in one of the organisation units |
 | `scouting_oidc_user_has_organisation( $organisation_ids, $user_id, $include_parents )` | Whether the user has a role in one of the organisations. Set `$include_parents` to `true` to also match parent organisations, such as the region |
 
 The checks accept one ID or an array of IDs. They return `false` when there is no SOL role data for the user. Organisation IDs are text with six digits, such as `'001234'`.
+
+`scouting_oidc_get_role_assignments()` returns a list with the same fields as `role_assignments` in the example below, without `parents_known`.
 
 ```php
 if ( function_exists( 'scouting_oidc_user_has_unit' ) && scouting_oidc_user_has_unit( 12345 ) ) {

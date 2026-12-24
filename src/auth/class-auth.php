@@ -376,7 +376,7 @@ class Auth {
 		// Promote the redirect only after successful callback validation and right before login.
 		$this->oidc_client->apply_redirect_for_state_to_session( $state );
 		// The configured redirect ends the request, so it runs after all login actions instead of inside wp_login.
-		remove_action( 'wp_login', array( $this, 'scouting_oidc_auth_login_redirect' ) );
+		remove_action( 'wp_login', array( $this, 'scouting_oidc_auth_queue_login_redirect' ), PHP_INT_MIN );
 		$user->scouting_oidc_user_login( $this->oidc_client->get_refresh_token(), $this->oidc_client->get_id_token() );
 		$this->scouting_oidc_auth_login_redirect( $user->get_username() );
 
@@ -695,6 +695,18 @@ class Auth {
 	}
 
 	/**
+	 * Queues the login redirect as the last wp_login action.
+	 *
+	 * Runs when wp_login starts, so the redirect also comes after actions that
+	 * other plugins added with the lowest priority, such as a two-factor check.
+	 *
+	 * @since Unreleased
+	 */
+	public function scouting_oidc_auth_queue_login_redirect(): void {
+		add_action( 'wp_login', array( $this, 'scouting_oidc_auth_login_redirect' ), PHP_INT_MAX );
+	}
+
+	/**
 	 * Redirects after login based on settings.
 	 *
 	 * @since 1.0.0
@@ -747,6 +759,15 @@ class Auth {
 		} else {
 			return;
 		}
+	}
+
+	/**
+	 * Queues the logout redirect as the last wp_logout action.
+	 *
+	 * @since Unreleased
+	 */
+	public function scouting_oidc_auth_queue_logout_redirect(): void {
+		add_action( 'wp_logout', array( $this, 'scouting_oidc_auth_logout_redirect' ), PHP_INT_MAX );
 	}
 
 	/**
