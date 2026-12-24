@@ -2,7 +2,7 @@
 # This file is distributed under the same license as the Scouting OpenID Connect plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Scouting OpenID Connect 2.7.1\n"
+"Project-Id-Version: Scouting OpenID Connect 2.7.2\n"
 "Report-Msgid-Bugs-To: https://github.com/scouting-nl/scouting-openid-connect/issues\n"
 "Last-Translator: Job van Koeveringe <job.van.koeveringe@scouting.nl>\n"
 "Language-Team: Job van Koeveringe <job.van.koeveringe@scouting.nl>\n"
@@ -1717,7 +1717,7 @@ msgid "Disabled"
 msgstr "Uitgeschakeld"
 
 #: src/support/class-support.php:49
-#: src/support/class-support.php:100
+#: src/support/class-support.php:102
 msgid "Support"
 msgstr "Support"
 
@@ -1754,12 +1754,12 @@ msgid "Select the scopes you want to use. The `Email`, `Personal` and `Membershi
 msgstr "Selecteer de scopes die u wilt gebruiken. De scopes `E-mail`, `Persoonlijk` en `Lidmaatschap` zijn verplicht;"
 
 #: src/support/class-support.php:64
-msgid "The `Address`, `Phone number`, and `Roles` scopes are optional."
-msgstr "De scopes `Adres`, `Telefoonnummer` en `Rollen` zijn optioneel."
+msgid "The `Address`, `Phone number`, and `Roles and memberships` scopes are optional."
+msgstr "De scopes `Adres`, `Telefoonnummer` en `Rollen en lidmaatschappen` zijn optioneel."
 
 #: src/support/class-support.php:65
 msgid "Currently the `Parents/guardians` scope is not supported."
-msgstr "Momenteel wordt het bereik `Ouders/voogden` niet ondersteund."
+msgstr "Momenteel wordt het bereik `Ouders/verzorgers` niet ondersteund."
 
 #: src/support/class-support.php:66
 msgid "Select the organizations that can log in."
@@ -1770,66 +1770,78 @@ msgid "If your organization has sub-organizations, you can also select \"Allow s
 msgstr "Als je organisatie onderliggende organisaties heeft, kun je ook \"Inclusief onderliggende organisaties\" selecteren."
 
 #: src/support/class-support.php:68
-msgid "Select to use the PKCE (code challenge)."
-msgstr "Selecteer om PKCE (code challenge) te gebruiken."
+msgid "Select \"Use of PKCE (code challenge) is required\"."
+msgstr "Selecteer \"Gebruik van PKCE (code challenge) is verplicht\"."
 
 #: src/support/class-support.php:69
-msgid "Press \"Add Website\"."
-msgstr "Druk op \"Website toevoegen\"."
+msgid "Select \"Refresh Token\"."
+msgstr "Selecteer \"Refresh Token\"."
 
 #: src/support/class-support.php:70
+msgid "Optional: without refresh tokens, profile data and SOL roles are only updated when a user signs in."
+msgstr "Optioneel: zonder refresh token worden profielgegevens en SOL-rollen alleen bijgewerkt wanneer een gebruiker inlogt."
+
+#: src/support/class-support.php:71
+msgid "Press \"Add OpenID Connect connection\"."
+msgstr "Druk op \"OpenID Connect koppeling toevoegen\"."
+
+#: src/support/class-support.php:72
 msgid "Find the website you just created and click on ⓘ."
 msgstr "Zoek de website die je net hebt gemaakt en klik op ⓘ."
 
-#: src/support/class-support.php:71
+#: src/support/class-support.php:73
 msgid "Copy the \"Client ID\", \"Client Secret\", and the \"Scopes\" to the"
 msgstr "Kopieer de \"Client ID\", \"Client Secret\" en de \"Scopes\" naar de"
 
-#: src/support/class-support.php:75
+#: src/support/class-support.php:77
 msgid "Fill in the OpenID Connect Settings with the copied data."
 msgstr "Vul de OpenID Connect instellingen in met de gekopieerde gegevens."
 
-#: src/support/class-support.php:76
+#: src/support/class-support.php:78
 msgid "Required scopes:"
 msgstr "Vereiste scopes:"
 
-#: src/support/class-support.php:83
+#: src/support/class-support.php:85
 msgid "Optional scopes:"
 msgstr "Optionele scopes:"
 
-#: src/support/class-support.php:90
+#: src/support/class-support.php:92
 msgid "Fill in the General Settings."
 msgstr "Vul de Algemene Instellingen in."
 
-#: src/support/class-support.php:91
+#: src/support/class-support.php:93
 msgid "Press \"Save Settings\""
 msgstr "Druk op \"Save Settings\""
 
-#: src/support/class-support.php:92
+#: src/support/class-support.php:94
 msgid "Log out and try to log in with the Scouts Login button."
 msgstr "Log uit en probeer in te loggen met de knop Scouts Login."
 
-#: src/support/class-support.php:95
+#: src/support/class-support.php:97
 msgid "Profile and access synchronization"
 msgstr "Profiel- en toegangssynchronisatie"
 
-#: src/support/class-support.php:96
-msgid "Scouting OpenID Connect account names and email addresses are refreshed during sign-in. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured. These optional values are not refreshed continuously."
-msgstr "Namen en e-mailadressen van Scouting OpenID Connect-accounts worden tijdens het inloggen bijgewerkt. Geboortedatum, geslacht, telefoonnummer en adres worden alleen gesynchroniseerd als deze zijn ingeschakeld bij de Algemene instellingen en de bijbehorende OIDC-scopes zijn ingesteld. Deze optionele gegevens worden niet continu bijgewerkt."
-
-#: src/support/class-support.php:97
-msgid "Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next sign-in. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components."
-msgstr "Gebruikers moeten hun profielgegevens in Scouts Online bijwerken. Als je een optioneel veld uitschakelt, worden de SOL-profielgegevens niet meer bijgewerkt, maar eerder opgeslagen waarden worden niet verwijderd; als WooCommerce-synchronisatie ingeschakeld blijft, kunnen opgeslagen waarden nog steeds naar WooCommerce worden gekopieerd. Voor een ingeschakeld veld wordt een lege SOL-waarde bij de volgende aanmelding uit de pluginopslag verwijderd. WooCommerce-synchronisatie slaat lege namen en telefoonnummers en een volledig leeg adres over. Als een adresonderdeel nog is ingevuld, worden alle gekoppelde factuur- en verzendadresvelden bijgewerkt, ook de lege onderdelen."
-
 #: src/support/class-support.php:98
-msgid "When the roles scope is enabled, role assignments returned by SOL are synchronized and the configured role mapping is applied during sign-in. If a matching deny rule blocks a sign-in, the plugin ends that user’s existing WordPress sessions and removes roles previously assigned by the plugin; manually assigned roles and the WordPress account are preserved. This cleanup runs only when a user completes the SOL authentication flow and the returned roles match a configured deny rule. The plugin cannot independently detect SOL account or role revocations and does not check for them in the background; if SOL blocks the user from authenticating, no login callback is available to trigger cleanup. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy."
-msgstr "Wanneer de roles-scope is ingeschakeld, worden door SOL teruggegeven roltoewijzingen gesynchroniseerd en wordt de ingestelde roltoewijzing toegepast tijdens het inloggen. Als een overeenkomende weigeringsregel een aanmelding blokkeert, beëindigt de plugin de bestaande WordPress-sessies van die gebruiker en verwijdert de rollen die eerder door de plugin zijn toegewezen. Handmatig toegewezen rollen en het WordPress-account blijven behouden. Deze opschoning vindt alleen plaats als een gebruiker het SOL-authenticatieproces voltooit en de ontvangen rollen overeenkomen met een ingestelde weigeringsregel. De plugin kan niet zelfstandig detecteren of SOL een account of rol heeft ingetrokken en controleert daar niet op de achtergrond op. Als SOL de gebruiker niet meer laat inloggen, is er geen inlogcallback om de opschoning te starten. Als je een lid uit SOL verwijdert, wordt het WordPress-account of de opgeslagen gegevens niet automatisch verwijderd; controleer en verwijder accounts volgens het gegevensbewaarbeleid van je site."
+msgid "When SOL issues a refresh token, the first visit after 24 hours can refresh an active WordPress session. A successful refresh renews the login for the normal WordPress duration (14 days by default), up to 30 days from the last SOL sign-in. An expired session or a rejected refresh token cannot be renewed, and the plugin does not check SOL in the background."
+msgstr "Als SOL een refresh token uitgeeft, kan het eerste bezoek na 24 uur een actieve WordPress-sessie vernieuwen. Een geslaagde vernieuwing verlengt de aanmelding met de gebruikelijke WordPress-duur (standaard 14 dagen), tot maximaal 30 dagen na de laatste SOL-aanmelding. Een verlopen sessie of een sessie met een geweigerd refresh token wordt niet vernieuwd. De plugin controleert SOL niet op de achtergrond."
+
+#: src/support/class-support.php:99
+msgid "Scouting OpenID Connect account names and email addresses are synchronized on sign-in and session refresh. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured."
+msgstr "Namen en e-mailadressen van Scouting OpenID Connect-accounts worden gesynchroniseerd bij het inloggen en bij het vernieuwen van een sessie. Geboortedatum, geslacht, telefoonnummer en adres worden alleen gesynchroniseerd als deze zijn ingeschakeld bij de Algemene instellingen en de bijbehorende OIDC-scopes zijn ingesteld."
+
+#: src/support/class-support.php:100
+msgid "Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next profile synchronization. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components."
+msgstr "Gebruikers moeten hun profielgegevens in Scouts Online bijwerken. Als je een optioneel veld uitschakelt, worden de SOL-profielgegevens niet meer bijgewerkt, maar eerder opgeslagen waarden worden niet verwijderd; als WooCommerce-synchronisatie ingeschakeld blijft, kunnen opgeslagen waarden nog steeds naar WooCommerce worden gekopieerd. Voor een ingeschakeld veld wordt een lege SOL-waarde bij de volgende profielsynchronisatie uit de pluginopslag verwijderd. WooCommerce-synchronisatie slaat lege namen en telefoonnummers en een volledig leeg adres over. Als een adresonderdeel nog is ingevuld, worden alle gekoppelde factuur- en verzendadresvelden bijgewerkt, ook de lege onderdelen."
 
 #: src/support/class-support.php:101
+msgid "When the roles scope is enabled, the plugin applies the configured role mapping on sign-in and session refresh. If a rule denies access, WordPress sessions end and plugin-managed roles are removed. Manually assigned roles and the WordPress account are preserved. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy."
+msgstr "Als de roles-scope is ingeschakeld, past de plugin de ingestelde rolregels toe bij het inloggen en bij het vernieuwen van een sessie. Als een regel toegang weigert, worden de WordPress-sessies beëindigd en worden door de plugin beheerde rollen verwijderd. Handmatig toegewezen rollen en het WordPress-account blijven behouden. Als je een lid uit SOL verwijdert, wordt het WordPress-account of de opgeslagen gegevens niet automatisch verwijderd; controleer en verwijder accounts volgens het gegevensbewaarbeleid van je site."
+
+#: src/support/class-support.php:103
 msgid "If you need help, please contact"
 msgstr "Als je hulp nodig hebt, neem dan contact op met"
 
-#: src/support/class-support.php:103
+#: src/support/class-support.php:105
 msgid "(developer of the plugin)"
 msgstr "(ontwikkelaar van de plugin)"
 
@@ -1851,8 +1863,8 @@ msgid "Currently assigned WordPress roles"
 msgstr "Momenteel toegewezen WordPress-rollen"
 
 #: src/user/class-fields.php:122
-msgid "SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed at the next successful OIDC login. Manual roles are preserved."
-msgstr "Door SOL beheerde rollen zijn hier alleen-lezen. Elke overeenkomende toestaanregel voegt een rol toe; verouderde, door de plugin toegekende rollen worden bij de volgende geslaagde OIDC-aanmelding verwijderd. Handmatige rollen blijven behouden."
+msgid "SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed the next time SOL roles are synchronized. Manual roles are preserved."
+msgstr "Door SOL beheerde rollen zijn hier alleen-lezen. Elke overeenkomende toestaanregel voegt een rol toe; verouderde, door de plugin toegekende rollen worden bij de volgende synchronisatie van SOL-rollen verwijderd. Handmatige rollen blijven behouden."
 
 #: src/user/class-fields.php:132
 #: src/user/class-fields.php:141
@@ -1902,8 +1914,8 @@ msgid "Unknown"
 msgstr "Onbekend"
 
 #: src/user/class-fields.php:309
-msgid "These values are managed in Scouts Online and refreshed when the plugin receives profile data during sign-in. Update your information there; changes are not synced continuously."
-msgstr "Deze gegevens worden beheerd in Scouts Online en bijgewerkt wanneer de plugin tijdens het inloggen profielgegevens ontvangt. Werk je gegevens daar bij; de synchronisatie vindt niet continu plaats."
+msgid "These values are managed in Scouts Online and updated on sign-in and session refresh. Update your information there; changes are not synced continuously."
+msgstr "Deze gegevens worden beheerd in Scouts Online en bijgewerkt bij het inloggen en bij het vernieuwen van een sessie. Werk je gegevens daar bij; de synchronisatie vindt niet continu plaats."
 
 #: src/user/class-fields.php:395
 msgid "Phone Number"

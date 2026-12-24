@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## [[2.7.2](https://github.com/scouting-nl/scouting-openid-connect/releases/tag/2.7.2)] - 24/12/2026
+
+- Added support for SOL refresh tokens. The first visit after 24 hours refreshes profile data and SOL roles and renews the WordPress login, up to 30 days after the last SOL sign-in. Select `Refresh Token` for your connection at login.scouting.nl, then sign out and back in once.
+- Added the `Refresh Token` option to the setup guide and matched the other option names to login.scouting.nl.
+- Logging out now also ends the SOL session when the sign-in was more than an hour ago.
+- Tested up to: `7.2`.
+
 ## [[2.7.1](https://github.com/scouting-nl/scouting-openid-connect/releases/tag/2.7.1)] - 18/11/2026
 
 - When a completed SOL login is denied by a role-mapping rule, existing WordPress sessions are ended and plugin-managed roles are removed. Manual roles and the account are preserved.

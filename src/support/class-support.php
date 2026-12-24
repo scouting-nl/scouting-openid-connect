@@ -61,12 +61,14 @@ class Support {
 				<li><?php esc_html_e( 'Add the Redirect URI:', 'scouting-openid-connect' ); ?> <code><?php echo esc_url( home_url( '/' ) ); ?></code></li>
 				<li><?php esc_html_e( 'Add the Post Logout Redirect URI:', 'scouting-openid-connect' ); ?> <code><?php echo esc_url( home_url( '/' ) ); ?></code></li>
 				<li><?php esc_html_e( 'Select the scopes you want to use. The `Email`, `Personal` and `Membership` scopes are required;', 'scouting-openid-connect' ); ?>
-					<br><?php esc_html_e( 'The `Address`, `Phone number`, and `Roles` scopes are optional.', 'scouting-openid-connect' ); ?>
+					<br><?php esc_html_e( 'The `Address`, `Phone number`, and `Roles and memberships` scopes are optional.', 'scouting-openid-connect' ); ?>
 					<br><?php esc_html_e( 'Currently the `Parents/guardians` scope is not supported.', 'scouting-openid-connect' ); ?></li>
 				<li><?php esc_html_e( 'Select the organizations that can log in.', 'scouting-openid-connect' ); ?>
 					<br><?php esc_html_e( 'If your organization has sub-organizations, you can also select "Allow suborganizations".', 'scouting-openid-connect' ); ?></li>
-				<li><?php esc_html_e( 'Select to use the PKCE (code challenge).', 'scouting-openid-connect' ); ?></li>
-				<li><?php esc_html_e( 'Press "Add Website".', 'scouting-openid-connect' ); ?></li>
+				<li><?php esc_html_e( 'Select "Use of PKCE (code challenge) is required".', 'scouting-openid-connect' ); ?></li>
+				<li><?php esc_html_e( 'Select "Refresh Token".', 'scouting-openid-connect' ); ?>
+					<br><?php esc_html_e( 'Optional: without refresh tokens, profile data and SOL roles are only updated when a user signs in.', 'scouting-openid-connect' ); ?></li>
+				<li><?php esc_html_e( 'Press "Add OpenID Connect connection".', 'scouting-openid-connect' ); ?></li>
 				<li><?php esc_html_e( 'Find the website you just created and click on ⓘ.', 'scouting-openid-connect' ); ?></li>
 				<li><?php esc_html_e( 'Copy the "Client ID", "Client Secret", and the "Scopes" to the', 'scouting-openid-connect' ); ?>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=scouting-oidc-settings' ) ); ?>">settings page</a>.
@@ -93,9 +95,10 @@ class Support {
 			</ol>
 
 			<h2><?php esc_html_e( 'Profile and access synchronization', 'scouting-openid-connect' ); ?></h2>
-			<p><?php esc_html_e( 'Scouting OpenID Connect account names and email addresses are refreshed during sign-in. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured. These optional values are not refreshed continuously.', 'scouting-openid-connect' ); ?></p>
-			<p><?php esc_html_e( 'Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next sign-in. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components.', 'scouting-openid-connect' ); ?></p>
-			<p><?php esc_html_e( 'When the roles scope is enabled, role assignments returned by SOL are synchronized and the configured role mapping is applied during sign-in. If a matching deny rule blocks a sign-in, the plugin ends that user’s existing WordPress sessions and removes roles previously assigned by the plugin; manually assigned roles and the WordPress account are preserved. This cleanup runs only when a user completes the SOL authentication flow and the returned roles match a configured deny rule. The plugin cannot independently detect SOL account or role revocations and does not check for them in the background; if SOL blocks the user from authenticating, no login callback is available to trigger cleanup. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy.', 'scouting-openid-connect' ); ?></p>
+			<p><?php esc_html_e( 'When SOL issues a refresh token, the first visit after 24 hours can refresh an active WordPress session. A successful refresh renews the login for the normal WordPress duration (14 days by default), up to 30 days from the last SOL sign-in. An expired session or a rejected refresh token cannot be renewed, and the plugin does not check SOL in the background.', 'scouting-openid-connect' ); ?></p>
+			<p><?php esc_html_e( 'Scouting OpenID Connect account names and email addresses are synchronized on sign-in and session refresh. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured.', 'scouting-openid-connect' ); ?></p>
+			<p><?php esc_html_e( 'Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next profile synchronization. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components.', 'scouting-openid-connect' ); ?></p>
+			<p><?php esc_html_e( 'When the roles scope is enabled, the plugin applies the configured role mapping on sign-in and session refresh. If a rule denies access, WordPress sessions end and plugin-managed roles are removed. Manually assigned roles and the WordPress account are preserved. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy.', 'scouting-openid-connect' ); ?></p>
 
 			<h2><?php esc_html_e( 'Support', 'scouting-openid-connect' ); ?></h2>
 			<p><?php esc_html_e( 'If you need help, please contact', 'scouting-openid-connect' ); ?>

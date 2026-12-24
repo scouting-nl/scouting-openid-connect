@@ -372,6 +372,92 @@ class OpenIDConnectClient {
 	}
 
 	/**
+	 * Gets the optional refresh credential from the interactive token exchange.
+	 *
+	 * @since 2.7.2 Allows a validated SOL login to establish a refreshable session.
+	 *
+	 * @return string|null Refresh token, if issued.
+	 */
+	public function get_refresh_token(): ?string {
+		$token = $this->tokens->refresh_token ?? null;
+		return is_string( $token ) && '' !== $token ? $token : null;
+	}
+
+	/**
+	 * Gets the ID token from the interactive token exchange.
+	 *
+	 * @since 2.7.2 Lets logout end the SOL session for as long as the WordPress session lasts.
+	 *
+	 * @return string|null ID token, if issued.
+	 */
+	public function get_id_token(): ?string {
+		$token = $this->tokens->id_token ?? null;
+		return is_string( $token ) && '' !== $token ? $token : null;
+	}
+
+	/**
+	 * Exchanges a refresh token for a new access token.
+	 *
+	 * @since 2.7.2 Handles SOL refresh grants without redirecting the browser.
+	 *
+	 * @param string $refresh_token Current SOL refresh token.
+	 * @return array{access_token: string, refresh_token: ?string, id_token: ?string}|\WP_Error Access token and optional rotated refresh token and ID token.
+	 */
+	public function refresh_tokens( string $refresh_token ): array|\WP_Error {
+		$discovery = $this->load_well_known_data();
+		if ( is_wp_error( $discovery ) ) {
+			return $discovery;
+		}
+
+		$endpoint = $this->well_known_data->token_endpoint ?? null;
+		if ( ( $this->well_known_data->issuer ?? null ) !== $this->issuer || ! is_string( $endpoint ) || 'https' !== wp_parse_url( $endpoint, PHP_URL_SCHEME ) ) {
+			return new \WP_Error( 'invalid_refresh_endpoint' );
+		}
+
+		$response = wp_safe_remote_post(
+			$endpoint,
+			array(
+				'timeout'     => 5,
+				'redirection' => 0,
+				'body'        => array(
+					'grant_type'    => 'refresh_token',
+					'refresh_token' => $refresh_token,
+					'client_id'     => $this->client_id,
+					'client_secret' => $this->client_secret,
+				),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return new \WP_Error( 'refresh_token_exchange_failed' );
+		}
+
+		$status = wp_remote_retrieve_response_code( $response );
+		$tokens = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( 200 !== $status ) {
+			// Some OAuth servers report a dead refresh token as HTTP 401 invalid_request. A malformed request is HTTP 400.
+			$error    = $tokens['error'] ?? null;
+			$rejected = 'invalid_grant' === $error || ( 401 === $status && 'invalid_request' === $error );
+			return new \WP_Error( $rejected ? 'invalid_grant' : 'refresh_token_exchange_failed' );
+		}
+
+		$access_token = $tokens['access_token'] ?? null;
+		$token_type   = $tokens['token_type'] ?? null;
+		$rotated      = $tokens['refresh_token'] ?? null;
+		$id_token     = $tokens['id_token'] ?? null;
+		if ( ! is_string( $access_token ) || '' === $access_token || ! is_string( $token_type ) || 'bearer' !== strtolower( $token_type ) ||
+			( null !== $rotated && ( ! is_string( $rotated ) || '' === $rotated ) )
+		) {
+			return new \WP_Error( 'invalid_refresh_token_response' );
+		}
+
+		return array(
+			'access_token'  => $access_token,
+			'refresh_token' => $rotated,
+			'id_token'      => is_string( $id_token ) && '' !== $id_token ? $id_token : null,
+		);
+	}
+
+	/**
 	 * Clears the state, nonce, and PKCE code verifiers from the session after token
 	 * retrieval to prevent reuse and potential security issues.
 	 *
@@ -537,40 +623,54 @@ class OpenIDConnectClient {
 	 * Retrieves user claims from the UserInfo endpoint.
 	 *
 	 * @since 2.5.0
+	 * @since 2.7.2 Shares UserInfo validation with session refresh.
 	 *
 	 * @param string $expected_subject the subject from the validated ID token.
 	 * @return array returns the UserInfo claims.
 	 */
 	public function retrieve_user_info( string $expected_subject ): array {
-		Logger::debug( LogComponent::OIDC, 'UserInfo retrieval started' );
 		$this->get_well_known_data();
+		$access_token = $this->tokens->access_token ?? '';
+		$user_info    = $this->request_user_info( is_string( $access_token ) ? $access_token : '', $expected_subject );
+		if ( is_wp_error( $user_info ) ) {
+			Logger::error( LogComponent::OIDC, 'UserInfo retrieval failed: ' . $user_info->get_error_code() );
+			ErrorHandler::redirect_to_login_error( 'error', $user_info->get_error_message(), $user_info->get_error_code() );
+			return array();
+		}
+		return $user_info;
+	}
 
+	/**
+	 * Fetches UserInfo and verifies its subject before any claims are used.
+	 *
+	 * @since 2.7.2 Returns errors so an unavailable provider does not interrupt an existing login.
+	 *
+	 * @param string $access_token SOL access token.
+	 * @param string $expected_subject Subject bound to the existing session or validated ID token.
+	 * @param int    $timeout Request timeout in seconds.
+	 * @return array|\WP_Error Subject-bound UserInfo claims or a retrieval error.
+	 */
+	public function request_user_info( string $access_token, string $expected_subject, int $timeout = 30 ): array|\WP_Error {
+		Logger::debug( LogComponent::OIDC, 'UserInfo retrieval started' );
 		$userinfo_endpoint = $this->well_known_data->userinfo_endpoint ?? null;
-		if ( ! is_string( $userinfo_endpoint ) || ! filter_var( $userinfo_endpoint, FILTER_VALIDATE_URL ) ) {
-			Logger::error( LogComponent::OIDC, 'UserInfo endpoint is missing or invalid in the well-known data' );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The userinfo_endpoint is not available in the well-known data.', 'scouting-openid-connect' ),
-				'userinfo_endpoint_is_missing'
+		if ( ! is_string( $userinfo_endpoint ) || 'https' !== wp_parse_url( $userinfo_endpoint, PHP_URL_SCHEME ) ) {
+			return new \WP_Error(
+				'userinfo_endpoint_is_missing',
+				__( 'The userinfo_endpoint is not available in the well-known data.', 'scouting-openid-connect' )
 			);
 		}
 
-		$access_token = is_object( $this->tokens ) && property_exists( $this->tokens, 'access_token' )
-			? $this->tokens->access_token
-			: null;
-		if ( ! is_string( $access_token ) || '' === $access_token ) {
-			Logger::error( LogComponent::OIDC, 'Access token missing from token response' );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The access token is not available in the tokens.', 'scouting-openid-connect' ),
-				'access_token_is_missing'
+		if ( '' === $access_token || str_contains( $access_token, "\r" ) || str_contains( $access_token, "\n" ) ) {
+			return new \WP_Error(
+				'access_token_is_missing',
+				__( 'The access token is not available in the tokens.', 'scouting-openid-connect' )
 			);
 		}
 
 		$response = wp_safe_remote_get(
 			$userinfo_endpoint,
 			array(
-				'timeout'     => 30,
+				'timeout'     => $timeout,
 				'redirection' => 0,
 				'httpversion' => '2.0',
 				'headers'     => array(
@@ -581,47 +681,36 @@ class OpenIDConnectClient {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			Logger::log_wp_error( LogComponent::OIDC, LogLevel::ERROR, $response );
-			ErrorHandler::redirect_to_login_error( 'error', $response->get_error_message(), 'get_userinfo_failed' );
+			return new \WP_Error( 'get_userinfo_failed', $response->get_error_message() );
 		}
 
-		$status_code   = wp_remote_retrieve_response_code( $response );
-		$response_body = wp_remote_retrieve_body( $response );
-		if ( 200 !== $status_code ) {
-			Logger::error( LogComponent::OIDC, "UserInfo retrieval failed with HTTP status '{$status_code}'" );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The UserInfo endpoint returned an unexpected response.', 'scouting-openid-connect' ),
-				'get_userinfo_failed'
+		if ( 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			return new \WP_Error(
+				'get_userinfo_failed',
+				__( 'The UserInfo endpoint returned an unexpected response.', 'scouting-openid-connect' )
 			);
 		}
 
-		$user_info = json_decode( $response_body, true );
-		if ( ! is_array( $user_info ) || json_last_error() !== JSON_ERROR_NONE ) {
-			Logger::error( LogComponent::OIDC, 'UserInfo endpoint returned an invalid JSON response' );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The UserInfo endpoint returned invalid user data.', 'scouting-openid-connect' ),
-				'invalid_userinfo_response'
+		$user_info = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $user_info ) ) {
+			return new \WP_Error(
+				'invalid_userinfo_response',
+				__( 'The UserInfo endpoint returned invalid user data.', 'scouting-openid-connect' )
 			);
 		}
 
 		$subject = $user_info['sub'] ?? null;
 		if ( ! is_string( $subject ) || '' === $subject ) {
-			Logger::error( LogComponent::OIDC, 'UserInfo response is missing the sub claim' );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The UserInfo response is missing the required sub claim.', 'scouting-openid-connect' ),
-				'missing_userinfo_sub'
+			return new \WP_Error(
+				'missing_userinfo_sub',
+				__( 'The UserInfo response is missing the required sub claim.', 'scouting-openid-connect' )
 			);
 		}
 
 		if ( ! hash_equals( $expected_subject, $subject ) ) {
-			Logger::error( LogComponent::OIDC, 'UserInfo subject does not match the validated ID token subject' );
-			ErrorHandler::redirect_to_login_error(
-				'error',
-				__( 'The UserInfo response belongs to a different subject.', 'scouting-openid-connect' ),
-				'userinfo_sub_mismatch'
+			return new \WP_Error(
+				'userinfo_sub_mismatch',
+				__( 'The UserInfo response belongs to a different subject.', 'scouting-openid-connect' )
 			);
 		}
 
@@ -633,10 +722,12 @@ class OpenIDConnectClient {
 	 * Gets the logout URL.
 	 *
 	 * @since 1.0.0
+	 * @since 2.7.2 Added the `$id_token` parameter.
 	 *
+	 * @param string|null $id_token Optional. ID token saved for the WordPress session. Default null, which uses the short-lived OIDC session copy.
 	 * @return string returns the logout URL.
 	 */
-	public function get_logout_url(): string {
+	public function get_logout_url( ?string $id_token = null ): string {
 		$this->get_well_known_data();
 		$this->get_jwks_data();
 
@@ -645,7 +736,7 @@ class OpenIDConnectClient {
 			Logger::warning( LogComponent::OIDC, 'While constructing logout URL, end_session_endpoint was missing from well-known data, falling back to home URL' );
 			$logout_url = home_url();
 		} else {
-			$id_token = $this->get_id_token_for_logout();
+			$id_token ??= $this->get_id_token_for_logout();
 
 			// Redirect to WordPress home URL if ID token is not available.
 			if ( ! $id_token ) {
@@ -764,46 +855,59 @@ class OpenIDConnectClient {
 	 * the issuer's .well-known endpoint.
 	 *
 	 * @since 1.0.0
+	 * @since 2.7.2 Shares the discovery cache with session refresh.
 	 */
 	public function get_well_known_data(): void {
+		$result = $this->load_well_known_data();
+		if ( is_wp_error( $result ) ) {
+			Logger::error( LogComponent::OIDC, 'Well-known data retrieval failed: ' . $result->get_error_code() );
+			ErrorHandler::redirect_to_login_error( 'init', $result->get_error_message(), $result->get_error_code() );
+		}
+	}
+
+	/**
+	 * Loads provider metadata without redirecting on failure.
+	 *
+	 * @since 2.7.2 Lets active sessions back off when discovery is unavailable.
+	 *
+	 * @return true|\WP_Error Whether metadata was loaded.
+	 */
+	private function load_well_known_data(): true|\WP_Error {
+		if ( is_object( $this->well_known_data ) ) {
+			return true;
+		}
+
 		// Define a transient key for caching the well-known data, scoped to the issuer
 		// so that changing the issuer in settings does not serve stale cached data.
 		$transient_key = 'scouting_oidc_wk_' . md5( $this->issuer );
 
 		// Check if the well-known data already exists in the cache (transient).
 		$well_known_data = get_transient( $transient_key );
-
-		// If data exists in the transient, use it.
-		if ( false !== $well_known_data ) {
+		if ( is_object( $well_known_data ) ) {
 			$this->well_known_data = $well_known_data;
 			Logger::debug( LogComponent::OIDC, 'Well-known data loaded from transient cache' );
-			return;
+			return true;
 		}
 
 		$well_known_config_url = $this->issuer . '/.well-known/openid-configuration';
 
 		// Get the well-known configuration from the issuer.
-		$response = wp_remote_get( $well_known_config_url );
+		$response = wp_remote_get( $well_known_config_url, array( 'timeout' => 5 ) );
 		if ( is_wp_error( $response ) ) {
-			Logger::log_wp_error( LogComponent::OIDC, LogLevel::ERROR, $response );
-			ErrorHandler::redirect_to_login_error( 'init', $response->get_error_message(), 'get_well_known_data_failed' );
-		} else {
-			$status_code = wp_remote_retrieve_response_code( $response );
-			if ( 200 === $status_code ) {
-				$this->well_known_data = json_decode( wp_remote_retrieve_body( $response ) );
-
-				// Store the well-known data in a transient for 1 hour (3600 seconds).
-				set_transient( $transient_key, $this->well_known_data, 3600 );
-				Logger::debug( LogComponent::OIDC, 'Well-known data fetched and cached successfully' );
-			} else {
-				// Extract additional error information if available.
-				$response_body = wp_remote_retrieve_body( $response );
-				$error_details = ! empty( $response_body ) ? $response_body : __( 'No additional details provided.', 'scouting-openid-connect' );
-				$hint          = __( 'When retrieving well-known data, the status code was:', 'scouting-openid-connect' ) . ' ' . $status_code . '.' . __( 'Details:', 'scouting-openid-connect' ) . ' ' . $error_details;
-				Logger::error( LogComponent::OIDC, "Well-known data retrieval failed, HTTP status '{$status_code}' and message: {$response_body}" );
-				ErrorHandler::redirect_to_login_error( 'init', $hint, 'unexpected_response' );
-			}
+			return new \WP_Error( 'get_well_known_data_failed', $response->get_error_message() );
 		}
+
+		$status_code     = wp_remote_retrieve_response_code( $response );
+		$well_known_data = json_decode( wp_remote_retrieve_body( $response ) );
+		if ( 200 !== $status_code || ! is_object( $well_known_data ) ) {
+			$hint = __( 'When retrieving well-known data, the status code was:', 'scouting-openid-connect' ) . ' ' . $status_code . '.';
+			return new \WP_Error( 'unexpected_response', $hint );
+		}
+
+		$this->well_known_data = $well_known_data;
+		set_transient( $transient_key, $well_known_data, HOUR_IN_SECONDS );
+		Logger::debug( LogComponent::OIDC, 'Well-known data fetched and cached successfully' );
+		return true;
 	}
 
 	/**
