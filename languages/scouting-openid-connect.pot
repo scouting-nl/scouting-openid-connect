@@ -2,7 +2,7 @@
 # This file is distributed under the same license as the Scouting OpenID Connect plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: Scouting OpenID Connect 2.7.1\n"
+"Project-Id-Version: Scouting OpenID Connect 2.7.2\n"
 "Report-Msgid-Bugs-To: https://github.com/scouting-nl/scouting-openid-connect/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1826,7 +1826,7 @@ msgid "Disabled"
 msgstr ""
 
 #: src/support/class-support.php:49
-#: src/support/class-support.php:100
+#: src/support/class-support.php:102
 msgid "Support"
 msgstr ""
 
@@ -1867,7 +1867,7 @@ msgid "Select the scopes you want to use. The `Email`, `Personal` and `Membershi
 msgstr ""
 
 #: src/support/class-support.php:64
-msgid "The `Address`, `Phone number`, and `Roles` scopes are optional."
+msgid "The `Address`, `Phone number`, and `Roles and memberships` scopes are optional."
 msgstr ""
 
 #: src/support/class-support.php:65
@@ -1883,66 +1883,78 @@ msgid "If your organization has sub-organizations, you can also select \"Allow s
 msgstr ""
 
 #: src/support/class-support.php:68
-msgid "Select to use the PKCE (code challenge)."
+msgid "Select \"Use of PKCE (code challenge) is required\"."
 msgstr ""
 
 #: src/support/class-support.php:69
-msgid "Press \"Add Website\"."
+msgid "Select \"Refresh Token\"."
 msgstr ""
 
 #: src/support/class-support.php:70
-msgid "Find the website you just created and click on ⓘ."
+msgid "Optional: without refresh tokens, profile data and SOL roles are only updated when a user signs in."
 msgstr ""
 
 #: src/support/class-support.php:71
+msgid "Press \"Add OpenID Connect connection\"."
+msgstr ""
+
+#: src/support/class-support.php:72
+msgid "Find the website you just created and click on ⓘ."
+msgstr ""
+
+#: src/support/class-support.php:73
 msgid "Copy the \"Client ID\", \"Client Secret\", and the \"Scopes\" to the"
 msgstr ""
 
-#: src/support/class-support.php:75
+#: src/support/class-support.php:77
 msgid "Fill in the OpenID Connect Settings with the copied data."
 msgstr ""
 
-#: src/support/class-support.php:76
+#: src/support/class-support.php:78
 msgid "Required scopes:"
 msgstr ""
 
-#: src/support/class-support.php:83
+#: src/support/class-support.php:85
 msgid "Optional scopes:"
 msgstr ""
 
-#: src/support/class-support.php:90
+#: src/support/class-support.php:92
 msgid "Fill in the General Settings."
 msgstr ""
 
-#: src/support/class-support.php:91
+#: src/support/class-support.php:93
 msgid "Press \"Save Settings\""
 msgstr ""
 
-#: src/support/class-support.php:92
+#: src/support/class-support.php:94
 msgid "Log out and try to log in with the Scouts Login button."
 msgstr ""
 
-#: src/support/class-support.php:95
+#: src/support/class-support.php:97
 msgid "Profile and access synchronization"
 msgstr ""
 
-#: src/support/class-support.php:96
-msgid "Scouting OpenID Connect account names and email addresses are refreshed during sign-in. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured. These optional values are not refreshed continuously."
-msgstr ""
-
-#: src/support/class-support.php:97
-msgid "Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next sign-in. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components."
-msgstr ""
-
 #: src/support/class-support.php:98
-msgid "When the roles scope is enabled, role assignments returned by SOL are synchronized and the configured role mapping is applied during sign-in. If a matching deny rule blocks a sign-in, the plugin ends that user’s existing WordPress sessions and removes roles previously assigned by the plugin; manually assigned roles and the WordPress account are preserved. This cleanup runs only when a user completes the SOL authentication flow and the returned roles match a configured deny rule. The plugin cannot independently detect SOL account or role revocations and does not check for them in the background; if SOL blocks the user from authenticating, no login callback is available to trigger cleanup. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy."
+msgid "When SOL issues a refresh token, the first visit after 24 hours can refresh an active WordPress session. A successful refresh renews the login for the normal WordPress duration (14 days by default), up to 30 days from the last SOL sign-in. An expired session or a rejected refresh token cannot be renewed, and the plugin does not check SOL in the background."
+msgstr ""
+
+#: src/support/class-support.php:99
+msgid "Scouting OpenID Connect account names and email addresses are synchronized on sign-in and session refresh. Birth date, gender, phone number, and address are synchronized only when enabled in General Settings and the corresponding OIDC scopes are configured."
+msgstr ""
+
+#: src/support/class-support.php:100
+msgid "Users should update profile information in Scouts Online. Disabling an optional field stops refreshing its SOL profile metadata but does not erase previously stored values; if WooCommerce synchronization remains enabled, stored values may still be copied to WooCommerce. For an enabled field, a blank SOL value clears the plugin’s stored value at the next profile synchronization. WooCommerce synchronization skips blank names and phone numbers and skips an entirely blank address. If any address component remains populated, all mapped billing and shipping address fields are updated, including blank components."
 msgstr ""
 
 #: src/support/class-support.php:101
-msgid "If you need help, please contact"
+msgid "When the roles scope is enabled, the plugin applies the configured role mapping on sign-in and session refresh. If a rule denies access, WordPress sessions end and plugin-managed roles are removed. Manually assigned roles and the WordPress account are preserved. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy."
 msgstr ""
 
 #: src/support/class-support.php:103
+msgid "If you need help, please contact"
+msgstr ""
+
+#: src/support/class-support.php:105
 msgid "(developer of the plugin)"
 msgstr ""
 
@@ -1964,7 +1976,7 @@ msgid "Currently assigned WordPress roles"
 msgstr ""
 
 #: src/user/class-fields.php:122
-msgid "SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed at the next successful OIDC login. Manual roles are preserved."
+msgid "SOL-managed roles are read-only here. Every matching allow rule contributes a role; obsolete plugin-granted roles are removed the next time SOL roles are synchronized. Manual roles are preserved."
 msgstr ""
 
 #: src/user/class-fields.php:132
@@ -1999,7 +2011,7 @@ msgid "Scouts Online (SOL) Profile Information"
 msgstr ""
 
 #: src/user/class-fields.php:309
-msgid "These values are managed in Scouts Online and refreshed when the plugin receives profile data during sign-in. Update your information there; changes are not synced continuously."
+msgid "These values are managed in Scouts Online and updated on sign-in and session refresh. Update your information there; changes are not synced continuously."
 msgstr ""
 
 #: src/user/class-fields.php:371

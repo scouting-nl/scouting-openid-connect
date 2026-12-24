@@ -7,7 +7,7 @@
  * @author     Job van Koeveringe <job.van.koeveringe@scouting.nl>
  * @copyright  2026 Scouting Nederland
  * @license    GPLv3
- * @version    2.7.1
+ * @version    2.7.2
  * @since      1.0.0
  * @link       https://github.com/Scouting-nl/scouting-openid-connect
  *
@@ -15,7 +15,7 @@
  * Plugin Name:          Scouting OpenID Connect
  * Plugin URI:           https://github.com/Scouting-nl/scouting-openid-connect
  * Description:          WordPress plugin for logging in with Scouting Nederland OpenID Connect Server.
- * Version:              2.7.1
+ * Version:              2.7.2
  * Requires at least:    6.9.5
  * Requires PHP:         8.2
  * Author:               Job van Koeveringe
@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 define( 'SCOUTING_OIDC_PATH', plugin_dir_path( __FILE__ ) );
-define( 'SCOUTING_OIDC_VERSION', '2.7.1' );
+define( 'SCOUTING_OIDC_VERSION', '2.7.2' );
 require_once SCOUTING_OIDC_PATH . 'src/auth/class-auth.php';
 require_once SCOUTING_OIDC_PATH . 'src/auth/class-session.php';
 require_once SCOUTING_OIDC_PATH . 'src/menu/class-menu.php';
@@ -49,6 +49,7 @@ require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesauthorization.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolessync.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesexplorer.php';
 require_once SCOUTING_OIDC_PATH . 'src/roles/class-rolesadmin.php';
+require_once SCOUTING_OIDC_PATH . 'src/roles/functions.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-logger.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-cronjobs.php';
 require_once SCOUTING_OIDC_PATH . 'src/utilities/class-mail.php';
@@ -159,6 +160,14 @@ add_action( 'admin_init', array( $scouting_oidc_settings, 'scouting_oidc_setting
 // Callback to render settings page content.
 add_action( 'template_redirect', array( $scouting_oidc_auth, 'scouting_oidc_auth_callback' ) );
 
+/**
+ * Renew due sessions before a front-end or wp-admin page renders.
+ *
+ * @since 2.7.2 Syncs SOL profile and access data on authenticated visits.
+ */
+add_action( 'template_redirect', array( $scouting_oidc_auth, 'scouting_oidc_auth_refresh_session' ), 0 );
+add_action( 'admin_init', array( $scouting_oidc_auth, 'scouting_oidc_auth_refresh_session' ), 0 );
+
 // Add login error message.
 add_filter( 'login_message', array( $scouting_oidc_auth, 'scouting_oidc_auth_login_failed' ) );
 
@@ -179,11 +188,11 @@ add_filter(
 	}
 );
 
-// Add login redirect.
-add_action( 'wp_login', array( $scouting_oidc_auth, 'scouting_oidc_auth_login_redirect' ) );
+// Add login redirect. It ends the request, so it is queued to run after the actions of all other plugins.
+add_action( 'wp_login', array( $scouting_oidc_auth, 'scouting_oidc_auth_queue_login_redirect' ), PHP_INT_MIN, 0 );
 
-// Add logout redirect.
-add_action( 'wp_logout', array( $scouting_oidc_auth, 'scouting_oidc_auth_logout_redirect' ), 10, 1 );
+// Add logout redirect, also after the actions of all other plugins.
+add_action( 'wp_logout', array( $scouting_oidc_auth, 'scouting_oidc_auth_queue_logout_redirect' ), PHP_INT_MIN, 0 );
 
 // Daily cleanup for logs older than the configured retention period.
 add_action( CronJobs::CLEANUP_CRON_HOOK, array( CronJobs::class, 'scouting_oidc_logger_cleanup_old_logs' ) );
