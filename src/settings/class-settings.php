@@ -121,6 +121,7 @@ class Settings {
 		add_option( 'scouting_oidc_user_address', false );
 		add_option( 'scouting_oidc_user_woocommerce_sync', false );
 		add_option( 'scouting_oidc_user_auto_create', true );
+		add_option( 'scouting_oidc_user_require_sol_login', false );
 		add_option( 'scouting_oidc_user_duplicate_email', 'plus_addressing' );
 		add_option( 'scouting_oidc_user_redirect', true );
 		add_option( 'scouting_oidc_login_redirect', 'frontpage' );

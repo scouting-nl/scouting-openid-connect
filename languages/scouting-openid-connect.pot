@@ -18,7 +18,7 @@ msgstr ""
 #: scouting-openid-connect.php
 #: src/support/class-providerhealth.php:421
 #: src/support/class-sitehealth.php:493
-#: src/support/class-sitehealth.php:596
+#: src/support/class-sitehealth.php:597
 msgid "Scouting OpenID Connect"
 msgstr ""
 
@@ -43,43 +43,55 @@ msgstr ""
 msgid "https://jobvankoeveringe.com?utm_source=wordpress&utm_medium=plugin&utm_campaign=scouting_oidc"
 msgstr ""
 
-#: src/auth/class-auth.php:93
-#: src/auth/class-auth.php:166
+#: src/auth/class-accountaccess.php:65
+msgid "This account is blocked. Please contact the site administrator."
+msgstr ""
+
+#: src/auth/class-accountaccess.php:107
+msgid "This account can only sign in with Scouts Online."
+msgstr ""
+
+#: src/auth/class-accountaccess.php:124
+msgid "This account can only sign in with Scouts Online, so its WordPress password cannot be reset."
+msgstr ""
+
+#: src/auth/class-auth.php:108
+#: src/auth/class-auth.php:181
 #: src/shortcode/class-shortcode.php:165
 msgid "Login with Scouts Online"
 msgstr ""
 
-#: src/auth/class-auth.php:148
+#: src/auth/class-auth.php:163
 #: src/shortcode/class-shortcode.php:166
 msgid "Logout"
 msgstr ""
 
-#: src/auth/class-auth.php:214
+#: src/auth/class-auth.php:229
 msgid "Client ID or Client Secret are missing in the configuration"
 msgstr ""
 
-#: src/auth/class-auth.php:237
+#: src/auth/class-auth.php:252
 msgid "Client ID or Client Secret are missing in the configuration."
 msgstr ""
 
-#: src/auth/class-auth.php:307
+#: src/auth/class-auth.php:324
 msgid "State is invalid"
 msgstr ""
 
-#: src/auth/class-auth.php:313
-#: src/auth/class-auth.php:320
+#: src/auth/class-auth.php:330
+#: src/auth/class-auth.php:337
 msgid "Code is missing"
 msgstr ""
 
-#: src/auth/class-auth.php:357
+#: src/auth/class-auth.php:371
 msgid "Webmaster disabled creation of new accounts"
 msgstr ""
 
-#: src/auth/class-auth.php:383
-#: src/auth/class-auth.php:404
+#: src/auth/class-auth.php:579
+#: src/auth/class-auth.php:644
 #: src/roles/class-rolesauthorization.php:135
 #: src/roles/class-rolesauthorization.php:181
-#: src/roles/class-rolesauthorization.php:263
+#: src/roles/class-rolesauthorization.php:310
 #: src/user/class-fields.php:245
 #: src/user/class-fields.php:260
 #: uninstall.php:28
@@ -89,27 +101,25 @@ msgstr ""
 msgid "Your access level could not be updated. Please contact the site administrator."
 msgstr ""
 
-#: src/auth/class-auth.php:384
-#: src/auth/class-auth.php:405
+#: src/auth/class-auth.php:663
 msgid "We could not complete your sign-in."
 msgstr ""
 
-#: src/auth/class-auth.php:394
+#: src/auth/class-auth.php:639
 msgid "Your Scouts Online role is not permitted to access this site."
 msgstr ""
 
-#: src/auth/class-auth.php:395
+#: src/auth/class-auth.php:663
 msgid "You are not allowed to sign in to this site."
 msgstr ""
 
-#: src/auth/class-auth.php:443
+#: src/auth/class-auth.php:700
 msgid "The user denied the request"
 msgstr ""
 
-#: src/auth/class-auth.php:447
-#: src/auth/class-openidconnectclient.php:802
-#: src/auth/class-openidconnectclient.php:839
-#: src/auth/class-openidconnectclient.php:861
+#: src/auth/class-auth.php:704
+#: src/auth/class-openidconnectclient.php:945
+#: src/auth/class-openidconnectclient.php:972
 msgid "Details:"
 msgstr ""
 
@@ -122,7 +132,7 @@ msgid "The authorization endpoint could not be used for a secure redirect."
 msgstr ""
 
 #: src/auth/class-openidconnectclient.php:205
-#: src/auth/class-openidconnectclient.php:1129
+#: src/auth/class-openidconnectclient.php:1271
 msgid "A secure login session could not be started. Please use HTTPS and try again."
 msgstr ""
 
@@ -151,125 +161,125 @@ msgid "The code_verifier for PKCE is missing from the session."
 msgstr ""
 
 #. translators: 1: HTTP status code returned by the token endpoint. 2: Error detail from the token endpoint response.
-#: src/auth/class-openidconnectclient.php:354
+#: src/auth/class-openidconnectclient.php:355
 #, php-format
 msgid "Token endpoint error %1$s: %2$s"
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:411
+#: src/auth/class-openidconnectclient.php:498
 msgid "The ID token is not available in the tokens."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:417
+#: src/auth/class-openidconnectclient.php:504
+#: src/auth/class-openidconnectclient.php:961
 msgid "The JSON Web Key Set (JWKS) is not available."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:424
+#: src/auth/class-openidconnectclient.php:511
 msgid "The ID token has an invalid structure."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:438
+#: src/auth/class-openidconnectclient.php:525
 msgid "The ID token uses an unexpected signing algorithm."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:453
+#: src/auth/class-openidconnectclient.php:539
 msgid "The certificate chain (x5c) for the key ID (kid) specified in the header was not found."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:468
+#: src/auth/class-openidconnectclient.php:554
 msgid "The signing certificate used to validate the ID token is invalid or unsupported."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:475
+#: src/auth/class-openidconnectclient.php:561
 msgid "The signature in the ID token is not valid."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:481
+#: src/auth/class-openidconnectclient.php:567
 msgid "The ID token payload could not be decoded."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:487
+#: src/auth/class-openidconnectclient.php:573
 msgid "The ID token was issued by an unexpected issuer."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:494
+#: src/auth/class-openidconnectclient.php:580
 msgid "The ID token was not issued for this client."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:500
+#: src/auth/class-openidconnectclient.php:586
 msgid "The ID token has expired."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:506
+#: src/auth/class-openidconnectclient.php:592
 msgid "The ID token has an invalid issued-at timestamp."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:512
+#: src/auth/class-openidconnectclient.php:598
 msgid "The ID token is missing the required sub claim."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:518
+#: src/auth/class-openidconnectclient.php:604
 msgid "The login session is invalid or has expired."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:524
+#: src/auth/class-openidconnectclient.php:610
 msgid "The ID token is missing the required nonce claim."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:529
+#: src/auth/class-openidconnectclient.php:615
 msgid "The ID token nonce is invalid."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:553
+#: src/auth/class-openidconnectclient.php:659
 msgid "The userinfo_endpoint is not available in the well-known data."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:565
+#: src/auth/class-openidconnectclient.php:666
 msgid "The access token is not available in the tokens."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:594
+#: src/auth/class-openidconnectclient.php:690
 msgid "The UserInfo endpoint returned an unexpected response."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:604
+#: src/auth/class-openidconnectclient.php:698
 msgid "The UserInfo endpoint returned invalid user data."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:614
+#: src/auth/class-openidconnectclient.php:706
 msgid "The UserInfo response is missing the required sub claim."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:623
+#: src/auth/class-openidconnectclient.php:713
 msgid "The UserInfo response belongs to a different subject."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:801
-#: src/auth/class-openidconnectclient.php:860
+#: src/auth/class-openidconnectclient.php:971
 msgid "No additional details provided."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:802
+#: src/auth/class-openidconnectclient.php:902
 msgid "When retrieving well-known data, the status code was:"
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:833
+#: src/auth/class-openidconnectclient.php:939
 msgid "The jwks_uri is not available in the well-known data."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:839
+#: src/auth/class-openidconnectclient.php:945
 msgid "The jwks_uri is not a valid URL."
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:839
+#: src/auth/class-openidconnectclient.php:945
 msgid "The jwks_uri is not valid:"
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:861
+#: src/auth/class-openidconnectclient.php:972
 msgid "When retrieving JWKS data, the status code was:"
 msgstr ""
 
-#: src/auth/class-openidconnectclient.php:913
+#: src/auth/class-openidconnectclient.php:1055
 msgid "Authentication is temporarily unavailable. Please try again later."
 msgstr ""
 
@@ -960,94 +970,110 @@ msgid "Allow new user accounts"
 msgstr ""
 
 #: src/settings/class-settings-general.php:108
+msgid "Require SOL sign-in for SOL users"
+msgstr ""
+
+#: src/settings/class-settings-general.php:117
 msgid "Default role alongside mapped roles"
 msgstr ""
 
-#: src/settings/class-settings-general.php:127
+#: src/settings/class-settings-general.php:136
 msgid "When an email already exists"
 msgstr ""
 
-#: src/settings/class-settings-general.php:136
+#: src/settings/class-settings-general.php:145
 msgid "Redirect only SOL users"
 msgstr ""
 
-#: src/settings/class-settings-general.php:145
+#: src/settings/class-settings-general.php:154
 msgid "After a successful login redirect user to"
 msgstr ""
 
-#: src/settings/class-settings-general.php:154
+#: src/settings/class-settings-general.php:163
 msgid "Url to custom redirect after a successful login"
 msgstr ""
 
-#: src/settings/class-settings-general.php:166
+#: src/settings/class-settings-general.php:175
 msgid "Enable debug logs"
 msgstr ""
 
-#: src/settings/class-settings-general.php:175
+#: src/settings/class-settings-general.php:184
 msgid "Log retention (days)"
 msgstr ""
 
-#: src/settings/class-settings-general.php:394
+#: src/settings/class-settings-general.php:414
 msgid "Also assign the WordPress default role when a mapping grants roles"
 msgstr ""
 
-#: src/settings/class-settings-general.php:396
+#: src/settings/class-settings-general.php:416
 msgid "Disabled by default. Applies to new and existing users at successful OIDC login. Unmatched new users always receive the default role; unmatched existing users receive no replacement role. Manual roles are preserved. Set the default role under Settings > General."
 msgstr ""
 
-#: src/settings/class-settings-general.php:505
+#: src/settings/class-settings-general.php:525
 msgid "Full name"
 msgstr ""
 
-#: src/settings/class-settings-general.php:506
+#: src/settings/class-settings-general.php:526
 msgid "First name"
 msgstr ""
 
-#: src/settings/class-settings-general.php:507
+#: src/settings/class-settings-general.php:527
 msgid "Last name"
 msgstr ""
 
-#: src/settings/class-settings-general.php:607
+#: src/settings/class-settings-general.php:650
+msgid "Accounts that are linked to SOL can only sign in with SOL"
+msgstr ""
+
+#: src/settings/class-settings-general.php:653
+msgid "Disabled by default. Turns off the WordPress password, password reset and application passwords for these accounts. Other accounts keep them. Keep one administrator account that is not linked to SOL, so you can still sign in when SOL is not available."
+msgstr ""
+
+#: src/settings/class-settings-general.php:655
+msgid "All administrators on this site are linked to SOL. First add an administrator that is not linked to SOL."
+msgstr ""
+
+#: src/settings/class-settings-general.php:668
 msgid "Add plus addressing to email"
 msgstr ""
 
-#: src/settings/class-settings-general.php:608
+#: src/settings/class-settings-general.php:669
 msgid "Stop creation of user with an error"
 msgstr ""
 
-#: src/settings/class-settings-general.php:621
+#: src/settings/class-settings-general.php:682
 msgid "When a user tries to log in with an email that already exists in the system, this setting determines how to handle it. The default option is to add plus addressing."
 msgstr ""
 
-#: src/settings/class-settings-general.php:644
+#: src/settings/class-settings-general.php:705
 msgid "Default (no action)"
 msgstr ""
 
-#: src/settings/class-settings-general.php:645
+#: src/settings/class-settings-general.php:706
 msgid "Frontpage"
 msgstr ""
 
-#: src/settings/class-settings-general.php:646
+#: src/settings/class-settings-general.php:707
 msgid "Dashboard"
 msgstr ""
 
-#: src/settings/class-settings-general.php:647
+#: src/settings/class-settings-general.php:708
 msgid "Custom URL"
 msgstr ""
 
-#: src/settings/class-settings-general.php:679
+#: src/settings/class-settings-general.php:740
 msgid "custom-page"
 msgstr ""
 
-#: src/settings/class-settings-general.php:680
+#: src/settings/class-settings-general.php:741
 msgid "Enter the slug to append to the base URL where users should be redirected after login."
 msgstr ""
 
-#: src/settings/class-settings-general.php:695
+#: src/settings/class-settings-general.php:756
 msgid "Logs may contain personal data such as user IDs and SOL IDs. Set how many days logs are retained before daily cleanup removes older entries."
 msgstr ""
 
-#: src/settings/class-settings-general.php:710
+#: src/settings/class-settings-general.php:771
 msgid "Debug logs are stored in the plugin logs table only when enabled. If WP_DEBUG is enabled, plugin logs are also mirrored to the WordPress/PHP error log."
 msgstr ""
 
@@ -1393,7 +1419,7 @@ msgid "The provider did not return an RSA/RS256 signing key with the certificate
 msgstr ""
 
 #: src/support/class-providerhealth.php:441
-#: src/support/class-sitehealth.php:616
+#: src/support/class-sitehealth.php:617
 msgid "Review Scouting OpenID Connect settings"
 msgstr ""
 
@@ -1666,8 +1692,8 @@ msgid "PHP OpenSSL library"
 msgstr ""
 
 #: src/support/class-sitehealth.php:503
-#: src/support/class-sitehealth.php:701
-#: src/support/class-sitehealth.php:785
+#: src/support/class-sitehealth.php:702
+#: src/support/class-sitehealth.php:786
 msgid "Not available"
 msgstr ""
 
@@ -1704,7 +1730,7 @@ msgid "Stored profile fields"
 msgstr ""
 
 #: src/support/class-sitehealth.php:530
-#: src/support/class-sitehealth.php:729
+#: src/support/class-sitehealth.php:730
 #: src/user/class-fields.php:62
 #: src/user/class-fields.php:74
 #: src/user/class-fields.php:118
@@ -1717,116 +1743,120 @@ msgid "Automatic account creation"
 msgstr ""
 
 #: src/support/class-sitehealth.php:533
-msgid "Duplicate email handling"
+msgid "SOL sign-in required for SOL users"
 msgstr ""
 
 #: src/support/class-sitehealth.php:534
-msgid "Login redirect mode"
+msgid "Duplicate email handling"
 msgstr ""
 
 #: src/support/class-sitehealth.php:535
-msgid "Custom login redirect"
+msgid "Login redirect mode"
 msgstr ""
 
 #: src/support/class-sitehealth.php:536
-msgid "Scouting OpenID Connect users"
+msgid "Custom login redirect"
 msgstr ""
 
 #: src/support/class-sitehealth.php:537
-msgid "WooCommerce available"
+msgid "Scouting OpenID Connect users"
 msgstr ""
 
 #: src/support/class-sitehealth.php:538
-msgid "WooCommerce synchronization"
+msgid "WooCommerce available"
 msgstr ""
 
 #: src/support/class-sitehealth.php:539
+msgid "WooCommerce synchronization"
+msgstr ""
+
+#: src/support/class-sitehealth.php:540
 msgid "Debug logging"
 msgstr ""
 
-#: src/support/class-sitehealth.php:541
+#: src/support/class-sitehealth.php:542
 msgid "Log retention"
 msgstr ""
 
 #. translators: %d: Number of days logs are retained.
-#: src/support/class-sitehealth.php:544
+#: src/support/class-sitehealth.php:545
 #, php-format
 msgid "%d days"
 msgstr ""
 
-#: src/support/class-sitehealth.php:548
+#: src/support/class-sitehealth.php:549
 msgid "Log table"
 msgstr ""
 
-#: src/support/class-sitehealth.php:548
+#: src/support/class-sitehealth.php:549
 msgid "Available"
 msgstr ""
 
-#: src/support/class-sitehealth.php:548
+#: src/support/class-sitehealth.php:549
 msgid "Missing"
 msgstr ""
 
-#: src/support/class-sitehealth.php:549
+#: src/support/class-sitehealth.php:550
 msgid "Log database schema"
 msgstr ""
 
-#: src/support/class-sitehealth.php:550
+#: src/support/class-sitehealth.php:551
 msgid "Log entries"
 msgstr ""
 
-#: src/support/class-sitehealth.php:551
+#: src/support/class-sitehealth.php:552
 msgid "Errors in the last 24 hours"
 msgstr ""
 
-#: src/support/class-sitehealth.php:552
+#: src/support/class-sitehealth.php:553
 msgid "Latest log entry"
 msgstr ""
 
-#: src/support/class-sitehealth.php:553
+#: src/support/class-sitehealth.php:554
 msgid "Last successful log cleanup"
 msgstr ""
 
-#: src/support/class-sitehealth.php:554
+#: src/support/class-sitehealth.php:555
 msgid "Next log cleanup"
 msgstr ""
 
-#: src/support/class-sitehealth.php:556
+#: src/support/class-sitehealth.php:557
 msgid "WordPress cron spawning"
 msgstr ""
 
-#: src/support/class-sitehealth.php:558
+#: src/support/class-sitehealth.php:559
 msgid "Disabled by configuration"
 msgstr ""
 
-#: src/support/class-sitehealth.php:559
-#: src/support/class-sitehealth.php:769
+#: src/support/class-sitehealth.php:560
+#: src/support/class-sitehealth.php:770
 msgid "Enabled"
 msgstr ""
 
-#: src/support/class-sitehealth.php:562
+#: src/support/class-sitehealth.php:563
 msgid "Provider discovery cache"
-msgstr ""
-
-#: src/support/class-sitehealth.php:564
-#: src/support/class-sitehealth.php:570
-msgid "Empty"
 msgstr ""
 
 #: src/support/class-sitehealth.php:565
 #: src/support/class-sitehealth.php:571
+msgid "Empty"
+msgstr ""
+
+#: src/support/class-sitehealth.php:566
+#: src/support/class-sitehealth.php:572
 msgid "Populated"
 msgstr ""
 
-#: src/support/class-sitehealth.php:568
+#: src/support/class-sitehealth.php:569
 msgid "Provider signing-key cache"
 msgstr ""
 
-#: src/support/class-sitehealth.php:770
+#: src/support/class-sitehealth.php:771
 msgid "Disabled"
 msgstr ""
 
 #: src/support/class-support.php:49
-#: src/support/class-support.php:102
+#: src/support/class-support.php:103
 msgid "Support"
 msgstr ""
 
@@ -1950,11 +1980,11 @@ msgstr ""
 msgid "When the roles scope is enabled, the plugin applies the configured role mapping on sign-in and session refresh. If a rule denies access, WordPress sessions end and plugin-managed roles are removed. Manually assigned roles and the WordPress account are preserved. Removing a member from SOL does not automatically delete their WordPress account or its stored data; review and remove accounts according to your site’s data-retention policy."
 msgstr ""
 
-#: src/support/class-support.php:103
+#: src/support/class-support.php:104
 msgid "If you need help, please contact"
 msgstr ""
 
-#: src/support/class-support.php:105
+#: src/support/class-support.php:106
 msgid "(developer of the plugin)"
 msgstr ""
 
@@ -2054,34 +2084,35 @@ msgstr ""
 msgid "Country Code"
 msgstr ""
 
-#: src/user/class-user.php:255
+#: src/user/class-user.php:264
 msgid "SOL ID is missing, make sure the \"membership\" scope is enabled."
 msgstr ""
 
-#: src/user/class-user.php:260
+#: src/user/class-user.php:269
 msgid "OpenID Connect subject is missing."
 msgstr ""
 
-#: src/user/class-user.php:268
+#: src/user/class-user.php:274
 msgid "Email is missing, make sure the \"email\" scope is enabled."
 msgstr ""
 
-#: src/user/class-user.php:297
+#: src/user/class-user.php:305
+#: src/user/class-user.php:432
 msgid "This SOL ID is already linked to another account."
 msgstr ""
 
-#: src/user/class-user.php:358
-#: src/user/class-user.php:376
-#: src/user/class-user.php:440
-#: src/user/class-user.php:457
+#: src/user/class-user.php:366
+#: src/user/class-user.php:384
+#: src/user/class-user.php:458
+#: src/user/class-user.php:478
 msgid "Email address is already in use by another account"
 msgstr ""
 
-#: src/user/class-user.php:485
+#: src/user/class-user.php:509
 msgid "User not found for update"
 msgstr ""
 
-#: src/user/class-user.php:505
+#: src/user/class-user.php:533
 msgid "Something went wrong while trying to log in"
 msgstr ""
 

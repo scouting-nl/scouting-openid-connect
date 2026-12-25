@@ -102,6 +102,15 @@ class Settings_General {
 			'scouting_oidc_general_settings'
 		);
 
+		// Add a settings checkbox field.
+		add_settings_field(
+			'scouting_oidc_user_require_sol_login',
+			__( 'Require SOL sign-in for SOL users', 'scouting-openid-connect' ),
+			array( $this, 'scouting_oidc_settings_general_user_require_sol_login_callback' ),
+			'scouting-openid-connect-settings',
+			'scouting_oidc_general_settings'
+		);
+
 		if ( RolesAuthorization::scouting_oidc_roles_authorization_has_roles_scope() ) {
 			add_settings_field(
 				'scouting_oidc_roles_add_default_role',
@@ -239,6 +248,17 @@ class Settings_General {
 			'scouting_oidc_settings_group',
 			'scouting_oidc_user_auto_create',
 			array(
+				'sanitize_callback' => array( $this, 'scouting_oidc_sanitize_boolean_option' ),
+			)
+		);
+
+		// Register settings.
+		register_setting(
+			'scouting_oidc_settings_group',
+			'scouting_oidc_user_require_sol_login',
+			array(
+				'type'              => 'boolean',
+				'default'           => false,
 				'sanitize_callback' => array( $this, 'scouting_oidc_sanitize_boolean_option' ),
 			)
 		);
@@ -595,6 +615,47 @@ class Settings_General {
 		} else {
 			echo '<input type="checkbox" id="scouting_oidc_user_auto_create" name="scouting_oidc_user_auto_create"/>';
 		}
+	}
+
+	/**
+	 * Renders the setting that limits SOL users to SOL sign-in.
+	 *
+	 * @since Unreleased
+	 */
+	public function scouting_oidc_settings_general_user_require_sol_login_callback(): void {
+		$other_administrators = get_users(
+			array(
+				'role'       => 'administrator',
+				'number'     => 1,
+				'fields'     => 'ID',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Runs once on the settings page and is limited to administrators.
+				'meta_query' => array(
+					'relation' => 'OR',
+					array(
+						'key'     => 'scouting_oidc_user',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => 'scouting_oidc_user',
+						'value'   => 'true',
+						'compare' => '!=',
+					),
+				),
+			)
+		);
+		?>
+		<input type="hidden" name="scouting_oidc_user_require_sol_login" value="0" />
+		<label for="scouting_oidc_user_require_sol_login">
+			<input type="checkbox" id="scouting_oidc_user_require_sol_login" name="scouting_oidc_user_require_sol_login" value="1" aria-describedby="scouting-oidc-require-sol-login-help" <?php checked( (bool) get_option( 'scouting_oidc_user_require_sol_login', false ) ); ?> />
+			<?php esc_html_e( 'Accounts that are linked to SOL can only sign in with SOL', 'scouting-openid-connect' ); ?>
+		</label>
+		<div id="scouting-oidc-require-sol-login-help">
+			<p class="description"><?php esc_html_e( 'Disabled by default. Turns off the WordPress password, password reset and application passwords for these accounts. Other accounts keep them. Keep one administrator account that is not linked to SOL, so you can still sign in when SOL is not available.', 'scouting-openid-connect' ); ?></p>
+			<?php if ( empty( $other_administrators ) ) : ?>
+				<p class="description"><strong><?php esc_html_e( 'All administrators on this site are linked to SOL. First add an administrator that is not linked to SOL.', 'scouting-openid-connect' ); ?></strong></p>
+			<?php endif; ?>
+		</div>
+		<?php
 	}
 
 	/**

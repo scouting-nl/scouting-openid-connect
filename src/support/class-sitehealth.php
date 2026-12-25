@@ -530,6 +530,7 @@ class SiteHealth {
 					empty( $profile_fields ) ? __( 'None', 'scouting-openid-connect' ) : implode( ', ', $profile_fields )
 				),
 				'auto_create'           => $this->debug_field( __( 'Automatic account creation', 'scouting-openid-connect' ), $this->enabled_text( (bool) get_option( 'scouting_oidc_user_auto_create' ) ) ),
+				'require_sol_login'     => $this->debug_field( __( 'SOL sign-in required for SOL users', 'scouting-openid-connect' ), $this->enabled_text( (bool) get_option( 'scouting_oidc_user_require_sol_login' ) ) ),
 				'duplicate_email'       => $this->debug_field( __( 'Duplicate email handling', 'scouting-openid-connect' ), $this->get_string_option( 'scouting_oidc_user_duplicate_email' ) ),
 				'login_redirect'        => $this->debug_field( __( 'Login redirect mode', 'scouting-openid-connect' ), $this->get_string_option( 'scouting_oidc_login_redirect' ) ),
 				'custom_redirect'       => $this->debug_field( __( 'Custom login redirect', 'scouting-openid-connect' ), $this->get_string_option( 'scouting_oidc_custom_redirect' ) ),

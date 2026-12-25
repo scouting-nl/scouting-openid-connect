@@ -325,7 +325,8 @@ class OpenIDConnectClient {
 		$args = array(
 			'body'        => $data,
 			'timeout'     => 30,
-			'redirection' => 5,
+			// A redirect would send the client secret to another address.
+			'redirection' => 0,
 			'httpversion' => '2.0',
 			'blocking'    => true,
 			'headers'     => array(),
@@ -524,13 +525,12 @@ class OpenIDConnectClient {
 			ErrorHandler::redirect_to_login_error( 'error', __( 'The ID token uses an unexpected signing algorithm.', 'scouting-openid-connect' ), 'invalid_alg' );
 		}
 
-		// Loop through the keys in the JSON Web Key Set (JWKS) to find the certificate chain (x5c) for the key ID (kid) specified in the header.
-		$x5c = null;
-		foreach ( $this->jwks->keys as $key ) {
-			if ( $key->kid === $header['kid'] ) {
-				$x5c = $key->x5c[0];
-				break;
-			}
+		// Find the certificate chain (x5c) for the key ID (kid) specified in the header.
+		$x5c = $this->find_signing_certificate( $header['kid'] ?? null );
+		if ( null === $x5c ) {
+			// SOL can use a new signing key since the keys were cached.
+			$this->get_jwks_data( true );
+			$x5c = $this->find_signing_certificate( $header['kid'] ?? null );
 		}
 
 		// Check if the certificate chain (x5c) was found.
@@ -729,7 +729,6 @@ class OpenIDConnectClient {
 	 */
 	public function get_logout_url( ?string $id_token = null ): string {
 		$this->get_well_known_data();
-		$this->get_jwks_data();
 
 		// Check if end_session_endpoint is available in well-known data.
 		if ( ! isset( $this->well_known_data->end_session_endpoint ) ) {
@@ -915,17 +914,20 @@ class OpenIDConnectClient {
 	 * Caches the JWKS data in a transient for 1 hour to reduce the number of requests to the jwks_uri.
 	 *
 	 * @since 1.0.0
+	 * @since Unreleased Added the `$refresh` parameter and only caches a usable key list.
+	 *
+	 * @param bool $refresh Optional. Whether to get the keys again instead of using the cache. Default false.
 	 */
-	public function get_jwks_data(): void {
+	public function get_jwks_data( bool $refresh = false ): void {
 		// Define a transient key for caching the JWKS data, scoped to the issuer
 		// so that changing the issuer in settings does not serve stale cached keys.
 		$transient_key = 'scouting_oidc_jwks_' . md5( $this->issuer );
 
 		// Check if the JWKS data already exists in the cache (transient).
-		$jwks_data = get_transient( $transient_key );
+		$jwks_data = $refresh ? false : get_transient( $transient_key );
 
-		// If data exists in the transient, use it.
-		if ( false !== $jwks_data ) {
+		// If the transient holds a usable key list, use it.
+		if ( $this->is_key_list( $jwks_data ) ) {
 			$this->jwks = $jwks_data;
 			Logger::debug( LogComponent::OIDC, 'JWKS data loaded from transient cache' );
 			return;
@@ -953,7 +955,12 @@ class OpenIDConnectClient {
 			$status_code = wp_remote_retrieve_response_code( $response );
 
 			if ( 200 === $status_code ) {
-				$this->jwks = json_decode( wp_remote_retrieve_body( $response ) );
+				$jwks_data = json_decode( wp_remote_retrieve_body( $response ) );
+				if ( ! $this->is_key_list( $jwks_data ) ) {
+					Logger::error( LogComponent::OIDC, 'JWKS data retrieval failed: the response has no signing keys' );
+					ErrorHandler::redirect_to_login_error( 'init', __( 'The JSON Web Key Set (JWKS) is not available.', 'scouting-openid-connect' ), 'jwks_is_missing' );
+				}
+				$this->jwks = $jwks_data;
 
 				// Store the JWKS data in a transient for 1 hour (3600 seconds).
 				set_transient( $transient_key, $this->jwks, 3600 );
@@ -967,6 +974,37 @@ class OpenIDConnectClient {
 				ErrorHandler::redirect_to_login_error( 'init', $hint, 'unexpected_response' );
 			}
 		}
+	}
+
+	/**
+	 * Checks whether a value is a JSON Web Key Set with at least one key.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param mixed $jwks Cached value or decoded response.
+	 * @return bool Whether the value holds keys.
+	 */
+	private function is_key_list( mixed $jwks ): bool {
+		return is_object( $jwks ) && ! empty( $jwks->keys ) && is_array( $jwks->keys );
+	}
+
+	/**
+	 * Finds the signing certificate for a key ID in the loaded JSON Web Key Set.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param mixed $kid Key ID from the ID token header.
+	 * @return string|null Base64 certificate, or null when SOL did not list the key.
+	 */
+	private function find_signing_certificate( mixed $kid ): ?string {
+		foreach ( $this->jwks->keys as $key ) {
+			$certificate = $key->x5c[0] ?? null;
+			if ( is_string( $kid ) && ( $key->kid ?? null ) === $kid && is_string( $certificate ) ) {
+				return $certificate;
+			}
+		}
+
+		return null;
 	}
 
 	/**

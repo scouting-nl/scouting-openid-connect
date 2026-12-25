@@ -25,6 +25,14 @@ require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
  */
 require_once plugin_dir_path( __FILE__ ) . 'class-refreshsession.php';
 
+/**
+ * Load the account checks.
+ *
+ * @since Unreleased
+ */
+require_once plugin_dir_path( __FILE__ ) . 'class-accountaccess.php';
+
+use ScoutingOIDC\AccountAccess;
 use ScoutingOIDC\User;
 use ScoutingOIDC\ErrorHandler;
 use ScoutingOIDC\RolesAuthorization;
@@ -259,6 +267,7 @@ class Auth {
 	 * @since 2.5.0 Retrieved profile claims from the UserInfo endpoint after subject binding.
 	 * @since 2.7.1 Handles standard OIDC errors only for a pending authorization request.
 	 * @since 2.7.2 Establishes refresh state only after the account and roles are authorized.
+	 * @since Unreleased Refuses an account that WordPress or another plugin blocks.
 	 */
 	public function scouting_oidc_auth_callback(): void {
 		// Check if we're on the front page.
@@ -369,7 +378,13 @@ class Auth {
 		}
 		$mapping = $this->scouting_oidc_auth_sync_role_mapping( $user_id, $user_info, $new_user );
 		if ( is_wp_error( $mapping ) ) {
-			$this->scouting_oidc_auth_redirect_role_error( $mapping );
+			$this->scouting_oidc_auth_redirect_access_error( $mapping );
+			return;
+		}
+
+		$access = AccountAccess::scouting_oidc_account_access_check( $user_id );
+		if ( is_wp_error( $access ) ) {
+			$this->scouting_oidc_auth_redirect_access_error( $access );
 			return;
 		}
 
@@ -427,9 +442,9 @@ class Auth {
 
 		if ( is_wp_error( $result ) ) {
 			Logger::warning( LogComponent::AUTH, 'SOL session refresh did not renew the WordPress login: ' . $result->get_error_code(), $user_id );
-			if ( 'roles_not_allowed' === $result->get_error_code() ) {
+			if ( in_array( $result->get_error_code(), array( 'roles_not_allowed', 'account_blocked' ), true ) ) {
 				wp_set_current_user( 0 );
-				$this->scouting_oidc_auth_redirect_role_error( $result );
+				$this->scouting_oidc_auth_redirect_access_error( $result );
 			}
 		}
 
@@ -446,6 +461,7 @@ class Auth {
 	 * Exchanges the saved token and synchronizes the already bound account.
 	 *
 	 * @since 2.7.2 Renews cookies only after profile and role synchronization succeeds.
+	 * @since Unreleased Ends the sessions of an account that WordPress or another plugin blocks.
 	 *
 	 * @param RefreshSession $refresh Refresh state for the current browser session.
 	 * @param int            $user_id Authenticated WordPress user ID.
@@ -458,6 +474,13 @@ class Auth {
 		if ( null === $token ) {
 			$refresh->forget();
 			return new \WP_Error( 'refresh_binding_unavailable' );
+		}
+
+		$access = AccountAccess::scouting_oidc_account_access_check( $user_id );
+		if ( is_wp_error( $access ) ) {
+			$refresh->forget();
+			AccountAccess::scouting_oidc_account_access_end_sessions( $user_id );
+			return $access;
 		}
 
 		if ( ! $refresh->schedule( HOUR_IN_SECONDS ) ) {
@@ -625,14 +648,15 @@ class Auth {
 	}
 
 	/**
-	 * Shows role mapping errors on the WordPress sign-in screen.
+	 * Shows role mapping and account errors on the WordPress sign-in screen.
 	 *
 	 * @since 2.7.2 Reports access denied for either a login or a refreshed session.
+	 * @since Unreleased Also reports blocked accounts.
 	 *
 	 * @param \WP_Error $error Role synchronization or access error.
 	 */
-	private function scouting_oidc_auth_redirect_role_error( \WP_Error $error ): void {
-		$denied = 'roles_not_allowed' === $error->get_error_code();
+	private function scouting_oidc_auth_redirect_access_error( \WP_Error $error ): void {
+		$denied = in_array( $error->get_error_code(), array( 'roles_not_allowed', 'account_blocked' ), true );
 		ErrorHandler::redirect_to_login_error(
 			$denied ? 'access_denied' : 'server_error',
 			$error->get_error_message(),

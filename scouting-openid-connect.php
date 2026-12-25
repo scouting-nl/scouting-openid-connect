@@ -35,6 +35,7 @@ define( 'SCOUTING_OIDC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SCOUTING_OIDC_VERSION', '2.7.2' );
 require_once SCOUTING_OIDC_PATH . 'src/auth/class-auth.php';
 require_once SCOUTING_OIDC_PATH . 'src/auth/class-session.php';
+require_once SCOUTING_OIDC_PATH . 'src/auth/class-accountaccess.php';
 require_once SCOUTING_OIDC_PATH . 'src/menu/class-menu.php';
 require_once SCOUTING_OIDC_PATH . 'src/settings/class-settings.php';
 require_once SCOUTING_OIDC_PATH . 'src/shortcode/class-shortcode.php';
@@ -57,6 +58,7 @@ require_once SCOUTING_OIDC_PATH . 'src/woocommerce/class-woocommercerestrictions
 
 use ScoutingOIDC\Auth;
 use ScoutingOIDC\Session;
+use ScoutingOIDC\AccountAccess;
 use ScoutingOIDC\Menu;
 use ScoutingOIDC\Actions;
 use ScoutingOIDC\Description;
@@ -167,6 +169,11 @@ add_action( 'template_redirect', array( $scouting_oidc_auth, 'scouting_oidc_auth
  */
 add_action( 'template_redirect', array( $scouting_oidc_auth, 'scouting_oidc_auth_refresh_session' ), 0 );
 add_action( 'admin_init', array( $scouting_oidc_auth, 'scouting_oidc_auth_refresh_session' ), 0 );
+
+// Refuse passwords for SOL accounts when the site requires SOL sign-in.
+add_filter( 'wp_authenticate_user', array( AccountAccess::class, 'scouting_oidc_account_access_filter_password_login' ) );
+add_filter( 'allow_password_reset', array( AccountAccess::class, 'scouting_oidc_account_access_filter_password_reset' ), 10, 2 );
+add_filter( 'wp_is_application_passwords_available_for_user', array( AccountAccess::class, 'scouting_oidc_account_access_filter_application_passwords' ), 10, 2 );
 
 // Add login error message.
 add_filter( 'login_message', array( $scouting_oidc_auth, 'scouting_oidc_auth_login_failed' ) );

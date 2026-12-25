@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Accounts that WordPress or another plugin blocks can no longer sign in with SOL, and a session refresh signs them out. This uses the `wp_authenticate_user` filter, the check WordPress runs for password sign-ins.
+- Added the **Require SOL sign-in for SOL users** setting, disabled by default. It turns off the WordPress password, password reset and application passwords for accounts that are linked to SOL.
+- When a role-mapping rule denies access, the application passwords of the account are now deleted too.
+- The Client Secret is no longer sent along when the SOL token endpoint answers with a redirect.
+- Fixed sign-ins that failed for up to an hour after SOL changed its signing key or returned an incomplete key list.
+
 ## [[2.7.2](https://github.com/scouting-nl/scouting-openid-connect/releases/tag/2.7.2)] - 24/12/2026
 
 - Added support for SOL refresh tokens. The first visit after 24 hours refreshes profile data and SOL roles and renews the WordPress login, up to 30 days after the last SOL sign-in. Select `Refresh Token` for your connection at login.scouting.nl, then sign out and back in once.
